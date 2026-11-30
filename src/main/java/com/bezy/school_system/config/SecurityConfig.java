@@ -2,25 +2,31 @@
 package com.bezy.school_system.config;
 
 import com.bezy.school_system.filters.JwtAuthenticationFilter;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.Customizer;
+
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -62,9 +68,9 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
-    // CORS configuration
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
@@ -105,24 +111,28 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(c -> c
 
-                        // Allow CORS preflight requests
+                        // CORS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Authentication
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/refresh").permitAll()
 
-                        // Registration
+                        // Public registration
                         .requestMatchers(HttpMethod.POST, "/api/students").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/students").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/teachers").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/principal").permitAll()
 
-                        // Role-based access
+                        // Student access
                         .requestMatchers("/students/**").hasRole("STUDENT")
-                        .requestMatchers("/teachers/**").hasRole("TEACHER")
+
+                        // Teacher access
+                        .requestMatchers("/teachers/**").hasAnyRole("TEACHER", "PRINCIPAL")
+
+                        // Principal access
                         .requestMatchers("/principal/**").hasRole("PRINCIPAL")
 
+                        // Everything else requires authentication
                         .anyRequest().authenticated()
                 )
 
@@ -134,6 +144,7 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(c -> {
+
                     c.authenticationEntryPoint(
                             new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
                     );
