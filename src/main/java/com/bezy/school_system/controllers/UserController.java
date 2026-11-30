@@ -226,7 +226,7 @@ public class UserController {
         if(userRepository.findByUsername(request.getUsername()).isPresent())
             return ResponseEntity.badRequest().body("Name already exists!");
 
-        teacherService.createTeacherAccount(request, departmentId);
+        teacherService.createTeacherAccount(request);
         return ResponseEntity.ok("Teacher account was created successfully!");
     }
 
