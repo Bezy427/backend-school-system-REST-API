@@ -7,6 +7,7 @@ import com.bezy.school_system.dtos.UpdateAssignmentRequest;
 import com.bezy.school_system.services.AssignmentService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -40,6 +41,19 @@ public class AssignmentController {
     @GetMapping
     public ResponseEntity<List<AssignmentDto>> getAllAssignments() {
         return ResponseEntity.ok(assignmentService.getAllAssignments());
+    }
+
+    @GetMapping("/my-assignments")
+    public ResponseEntity<List<AssignmentDto>> getMyAssignments(
+            Authentication authentication
+    ) {
+        Long userId = Long.valueOf(
+                authentication.getPrincipal().toString()
+        );
+
+        return ResponseEntity.ok(
+                assignmentService.getStudentAssignments(userId)
+        );
     }
 
     @GetMapping("/{id}")
