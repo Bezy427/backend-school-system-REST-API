@@ -1,6 +1,7 @@
 
 package com.bezy.school_system.services;
 
+import com.bezy.school_system.entities.AccountStatus;
 import com.bezy.school_system.repositories.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -23,6 +24,12 @@ public class UserService implements UserDetailsService {
         var user = userRepository.findByEmail(email)
                 .orElseThrow(() ->
                         new UsernameNotFoundException("User not found!"));
+
+        if (user.getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new UsernameNotFoundException(
+                    "Your account is pending approval or has been rejected."
+            );
+        }
 
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getEmail())

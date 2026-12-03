@@ -110,29 +110,15 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(c -> c
-
-                        // CORS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-
-                        // Authentication
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/refresh").permitAll()
-
-                        // Public registration
-                        .requestMatchers(HttpMethod.POST, "/api/students").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/students").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/students").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/principal").permitAll()
-
-                        // Student access
                         .requestMatchers("/students/**").hasRole("STUDENT")
-
-                        // Teacher access
                         .requestMatchers("/teachers/**").hasAnyRole("TEACHER", "PRINCIPAL")
-
-                        // Principal access
                         .requestMatchers("/principal/**").hasRole("PRINCIPAL")
-
-                        // Everything else requires authentication
                         .anyRequest().authenticated()
                 )
 

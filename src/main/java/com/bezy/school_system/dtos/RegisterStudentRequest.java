@@ -1,6 +1,5 @@
 package com.bezy.school_system.dtos;
 
-import com.bezy.school_system.entities.User;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -13,7 +12,6 @@ import java.time.LocalDate;
 @Builder
 @Data
 public class RegisterStudentRequest {
-    private User user_id;
 
     @NotBlank(message = "Parent contact is required!")
     private String parentContact;
@@ -27,15 +25,24 @@ public class RegisterStudentRequest {
     private String grade;
 
     @NotBlank(message = "Username is required!")
-    @Pattern(regexp = "^[\\w\\s-]+$")
+    @Pattern(
+            regexp = "^[\\w\\s-]+$",
+            message = "Username contains invalid characters!"
+    )
     private String username;
 
     @NotBlank(message = "First name is required!")
-    @Pattern(regexp = "^[\\w\\s-]+$")
+    @Pattern(
+            regexp = "^[\\w\\s-]+$",
+            message = "First name contains invalid characters!"
+    )
     private String firstName;
 
     @NotBlank(message = "Last name is required!")
-    @Pattern(regexp = "^[\\w\\s-]+$")
+    @Pattern(
+            regexp = "^[\\w\\s-]+$",
+            message = "Last name contains invalid characters!"
+    )
     private String lastName;
 
     @Email(message = "Email must be valid!")
@@ -51,8 +58,9 @@ public class RegisterStudentRequest {
     @NotBlank(message = "Confirm password is required!")
     private String confirmPassword;
 
-    @AssertTrue(message = "Passwords do not match")
+    @AssertTrue(message = "Passwords do not match!")
     public boolean isPasswordsMatching() {
-        return password != null && password.equals(confirmPassword);
+        return password != null
+                && password.equals(confirmPassword);
     }
 }
