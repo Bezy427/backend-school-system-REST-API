@@ -1,0 +1,66 @@
+
+package com.bezy.school_system.controllers;
+
+import com.bezy.school_system.dtos.AssignmentDto;
+import com.bezy.school_system.dtos.RegisterAssignmentRequest;
+import com.bezy.school_system.dtos.UpdateAssignmentRequest;
+import com.bezy.school_system.services.AssignmentService;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/assignments")
+public class AssignmentController {
+
+    private final AssignmentService assignmentService;
+
+    public AssignmentController(AssignmentService assignmentService) {
+        this.assignmentService = assignmentService;
+    }
+
+    @PostMapping
+    public ResponseEntity<AssignmentDto> createAssignment(
+            @Valid @RequestBody RegisterAssignmentRequest request,
+            UriComponentsBuilder uriBuilder
+    ) {
+        AssignmentDto assignment = assignmentService.createAssignment(request);
+
+        var location = uriBuilder
+                .path("/assignments/{id}")
+                .buildAndExpand(assignment.id())
+                .toUri();
+
+        return ResponseEntity.created(location).body(assignment);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<AssignmentDto>> getAllAssignments() {
+        return ResponseEntity.ok(assignmentService.getAllAssignments());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<AssignmentDto> getAssignmentById(
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(assignmentService.getAssignmentById(id));
+    }
+
+    @PutMapping
+    public ResponseEntity<AssignmentDto> updateAssignment(
+            @Valid @RequestBody UpdateAssignmentRequest request
+    ) {
+        return ResponseEntity.ok(assignmentService.updateAssignment(request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteAssignment(
+            @PathVariable Long id
+    ) {
+        assignmentService.deleteAssignment(id);
+        return ResponseEntity.noContent().build();
+    }
+}
