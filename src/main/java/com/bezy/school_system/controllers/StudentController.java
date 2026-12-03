@@ -200,16 +200,16 @@ public class StudentController {
         return ResponseEntity.ok(exam);
     }
 
-    // Get all lectures
     @GetMapping("/lectures")
-    public ResponseEntity<List<LectureDto>> getAllLectures() {
-        List<LectureDto> lectures = lectureService.getAllLecture();
-        return ResponseEntity.ok(lectures);
-    }
+    public ResponseEntity<?> getLecturesById(Authentication authentication) {
 
-    // Existing principal service method
-    public ResponseEntity<PrincipalDto> getPrincipal() {
-        principalService.getPrincipal();
-        return ResponseEntity.ok().build();
+        Long userId = Long.valueOf(authentication.getPrincipal().toString());
+
+        var student = studentRepository.findByUser_Id(userId)
+                .orElseThrow(() -> new RuntimeException("Student profile not found"));
+
+        return ResponseEntity.ok(
+                lectureService.getStudentLectures(student.getId())
+        );
     }
 }

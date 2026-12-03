@@ -6,9 +6,9 @@ import com.bezy.school_system.entities.*;
 import com.bezy.school_system.mappers.ExamMapper;
 import com.bezy.school_system.repositories.*;
 import com.bezy.school_system.services.*;
-
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
-
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -157,40 +157,42 @@ public class TeacherController {
         return ResponseEntity.ok(exam);
     }
 
+
     // ==============================
     // ASSIGNMENT MANAGEMENT
     // ==============================
 
     @PostMapping("/assignments")
     public ResponseEntity<?> createAssignment(
-            @RequestBody RegisterAssignmentRequest request,
-            Teacher teacher,
-            Subject subject,
-            UriComponentsBuilder uriBuilder
+            @Valid @RequestBody RegisterAssignmentRequest request
     ) {
-        assignmentService.createAssignment(request, subject, teacher);
+        var assignment = assignmentService.createAssignment(request);
 
-        return ResponseEntity.ok().build();
+        return ResponseEntity.status(HttpStatus.CREATED).body(assignment);
     }
 
     @PutMapping("/assignments/{id}")
     public ResponseEntity<?> updateAssignmentById(
-            @PathVariable(name = "id") Long id,
-            @RequestBody UpdateAssignmentRequest request
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateAssignmentRequest request
     ) {
-        assignmentService.updateAssignmentById(request);
+        // Ensure the ID in the URL is the ID being updated.
+        request.setId(id);
 
-        return ResponseEntity.ok().build();
+        var assignment = assignmentService.updateAssignment(request);
+
+        return ResponseEntity.ok(assignment);
     }
 
     @DeleteMapping("/assignments/{id}")
     public ResponseEntity<?> deleteAssignmentById(
             @PathVariable Long id
     ) {
-        assignmentService.deleteAssignmentById(id);
+        assignmentService.deleteAssignment(id);
 
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
+
 
     // ==============================
     // EVENTS MANAGEMENT
