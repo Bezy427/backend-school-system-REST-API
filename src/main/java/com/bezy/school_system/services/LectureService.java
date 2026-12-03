@@ -61,14 +61,11 @@ public class LectureService {
         return ResponseEntity.noContent().build();
     }
 
-    public ResponseEntity<?> getLectureById(Long id) {
-        var lecture = lectureRepository.findById(id).orElse(null);
-
-        if (lecture == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(lecture);
+    public List<LectureDto> getStudentLectures(Long studentId) {
+        return lectureRepository.findLecturesForStudent(studentId)
+                .stream()
+                .map(lectureMapper::toDto)
+                .toList();
     }
 
     public ResponseEntity<?> updateLectureById(
@@ -92,5 +89,12 @@ public class LectureService {
                 .stream()
                 .map(lectureMapper::toDto)
                 .toList();
+    }
+
+    public LectureDto getLectureById(Long id) {
+        Lecture lecture = lectureRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Lecture not found"));
+
+        return lectureMapper.toDto(lecture);
     }
 }
