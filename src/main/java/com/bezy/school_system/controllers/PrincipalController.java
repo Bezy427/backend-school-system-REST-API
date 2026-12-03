@@ -62,9 +62,15 @@ public class PrincipalController {
     // GET LECTURE BY ID
     @GetMapping("/lectures/{id}")
     public ResponseEntity<?> getLectureById(@PathVariable Long id) {
-        return lectureService.getLectureById(id);
-    }
 
+        var lecture = lectureService.getLectureById(id);
+
+        if (lecture == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(lecture);
+    }
     // UPDATE LECTURE
     @PutMapping("/lectures/{id}")
     public ResponseEntity<?> updateLecture(
