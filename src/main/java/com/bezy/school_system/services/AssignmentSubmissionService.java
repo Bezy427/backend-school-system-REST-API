@@ -1,0 +1,309 @@
+
+package com.bezy.school_system.services;
+
+import com.bezy.school_system.dtos.AssignmentSubmissionDto;
+import com.bezy.school_system.dtos.RegisterAssignmentSubmissionRequest;
+import com.bezy.school_system.dtos.UpdateAssignmentSubmissionRequest;
+import com.bezy.school_system.entities.AssignmentSubmission;
+import com.bezy.school_system.entities.SubmissionStatus;
+import com.bezy.school_system.dtos.GradeAssignmentSubmissionRequest;
+import com.bezy.school_system.mappers.AssignmentSubmissionMapper;
+import com.bezy.school_system.repositories.*;
+import com.bezy.school_system.repositories.AssignmentSubmissionRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class AssignmentSubmissionService {
+
+    private final AssignmentSubmissionRepository submissionRepository;
+    private final AssignmentRepository assignmentRepository;
+    private final StudentRepository studentRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final AssignmentSubmissionMapper submissionMapper;
+    private final TeacherRepository teacherRepository;
+
+    public AssignmentSubmissionService(
+            AssignmentSubmissionRepository submissionRepository,
+            AssignmentRepository assignmentRepository,
+            StudentRepository studentRepository,
+            EnrollmentRepository enrollmentRepository,
+            AssignmentSubmissionMapper submissionMapper,
+            TeacherRepository teacherRepository
+    ) {
+        this.submissionRepository = submissionRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.studentRepository = studentRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.submissionMapper = submissionMapper;
+        this.teacherRepository = teacherRepository;
+    }
+
+    @Transactional
+    public AssignmentSubmissionDto submitAssignment(
+            Long userId,
+            RegisterAssignmentSubmissionRequest request
+    ) {
+        var student = studentRepository.findByUser_Id(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student profile not found"
+                ));
+
+        var assignment = assignmentRepository.findById(
+                request.getAssignmentId()
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Assignment not found"
+        ));
+
+        boolean enrolled = enrollmentRepository
+                .existsByStudent_IdAndSubject_Id(
+                        student.getId(),
+                        assignment.getSubject().getId()
+                );
+
+        if (!enrolled) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not enrolled in this assignment's subject"
+            );
+        }
+
+        validateSubmissionContent(
+                request.getSubmissionText(),
+                request.getFileUrl()
+        );
+
+        AssignmentSubmission submission = submissionRepository
+                .findByAssignment_IdAndStudent_Id(
+                        assignment.getId(),
+                        student.getId()
+                )
+                .orElseGet(AssignmentSubmission::new);
+
+        if (submission.getId() != null
+                && submission.getStatus() == SubmissionStatus.GRADED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This submission has already been graded"
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        submission.setAssignment(assignment);
+        submission.setStudent(student);
+        submission.setSubmissionText(request.getSubmissionText());
+        submission.setFileUrl(request.getFileUrl());
+        submission.setSubmittedAt(now);
+
+        submission.setStatus(
+                now.isAfter(assignment.getDueDate())
+                        ? SubmissionStatus.LATE
+                        : SubmissionStatus.SUBMITTED
+        );
+
+        return submissionMapper.toDto(
+                submissionRepository.save(submission)
+        );
+    }
+
+    @Transactional
+    public AssignmentSubmissionDto updateSubmission(
+            Long userId,
+            Long submissionId,
+            UpdateAssignmentSubmissionRequest request
+    ) {
+        var student = studentRepository.findByUser_Id(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student profile not found"
+                ));
+
+        AssignmentSubmission submission = submissionRepository
+                .findById(submissionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Submission not found"
+                ));
+
+        if (!submission.getStudent().getId().equals(student.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You cannot update another student's submission"
+            );
+        }
+
+        if (submission.getStatus() == SubmissionStatus.GRADED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This submission has already been graded"
+            );
+        }
+
+        validateSubmissionContent(
+                request.getSubmissionText(),
+                request.getFileUrl()
+        );
+
+        submission.setSubmissionText(request.getSubmissionText());
+        submission.setFileUrl(request.getFileUrl());
+
+        LocalDateTime now = LocalDateTime.now();
+        submission.setSubmittedAt(now);
+
+        submission.setStatus(
+                now.isAfter(submission.getAssignment().getDueDate())
+                        ? SubmissionStatus.LATE
+                        : SubmissionStatus.SUBMITTED
+        );
+
+        return submissionMapper.toDto(
+                submissionRepository.save(submission)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<AssignmentSubmissionDto> getMySubmissions(Long userId) {
+
+        var student = studentRepository.findByUser_Id(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student profile not found"
+                ));
+
+        return submissionRepository
+                .findByStudent_IdOrderBySubmittedAtDesc(student.getId())
+                .stream()
+                .map(submissionMapper::toDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AssignmentSubmissionDto getMySubmission(
+            Long userId,
+            Long assignmentId
+    ) {
+        var student = studentRepository.findByUser_Id(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student profile not found"
+                ));
+
+        AssignmentSubmission submission = submissionRepository
+                .findByAssignment_IdAndStudent_Id(
+                        assignmentId,
+                        student.getId()
+                )
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "You have not submitted this assignment"
+                ));
+
+        return submissionMapper.toDto(submission);
+    }
+
+    private void validateSubmissionContent(
+            String submissionText,
+            String fileUrl
+    ) {
+        boolean hasText = submissionText != null
+                && !submissionText.isBlank();
+
+        boolean hasFile = fileUrl != null
+                && !fileUrl.isBlank();
+
+        if (!hasText && !hasFile) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Provide submission text or attach a file"
+            );
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<AssignmentSubmissionDto> getTeacherSubmissions(Long userId) {
+
+        teacherRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Teacher profile not found"
+                ));
+
+        return submissionRepository
+                .findByAssignment_Teacher_User_IdOrderBySubmittedAtDesc(userId)
+                .stream()
+                .map(submissionMapper::toDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AssignmentSubmissionDto> getSubmissionsForAssignment(
+            Long userId,
+            Long assignmentId
+    ) {
+
+        teacherRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Teacher profile not found"
+                ));
+
+        return submissionRepository
+                .findByAssignment_IdAndAssignment_Teacher_User_IdOrderBySubmittedAtDesc(
+                        assignmentId,
+                        userId
+                )
+                .stream()
+                .map(submissionMapper::toDto)
+                .toList();
+    }
+
+    @Transactional
+    public AssignmentSubmissionDto gradeSubmission(
+            Long userId,
+            Long submissionId,
+            GradeAssignmentSubmissionRequest request
+    ) {
+
+        teacherRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Teacher profile not found"
+                ));
+
+        AssignmentSubmission submission = submissionRepository
+                .findByIdAndAssignment_Teacher_User_Id(
+                        submissionId,
+                        userId
+                )
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Submission not found for your assignments"
+                ));
+
+        if (submission.getStatus() == SubmissionStatus.GRADED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This submission has already been graded"
+            );
+        }
+
+        submission.setMarks(request.getMarks());
+        submission.setTeacherFeedback(request.getTeacherFeedback());
+        submission.setGradedAt(LocalDateTime.now());
+        submission.setStatus(SubmissionStatus.GRADED);
+
+        return submissionMapper.toDto(
+                submissionRepository.save(submission)
+        );
+    }
+
+}
