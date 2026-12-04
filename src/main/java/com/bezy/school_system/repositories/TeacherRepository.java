@@ -10,4 +10,6 @@ import java.util.Optional;
 public interface TeacherRepository extends JpaRepository<Teacher, Long> {
     @Query(value = "SELECT * FROM teachers WHERE id = :id", nativeQuery = true)
     Optional<Teacher> findTeacherDirectly(@Param("id") Long id);
+
+    Optional<Teacher> findByUserId(Long userId);
 }
