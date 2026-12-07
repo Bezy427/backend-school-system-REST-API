@@ -12,6 +12,7 @@ import com.bezy.school_system.mappers.TeacherMapper;
 import com.bezy.school_system.repositories.DepartmentRepository;
 import com.bezy.school_system.repositories.TeacherRepository;
 import com.bezy.school_system.repositories.UserRepository;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -43,11 +44,13 @@ public class TeacherService {
     }
 
     @Transactional
-    public Teacher createTeacherAccount(RegisterTeacherRequest request) {
+    public TeacherDto createTeacherAccount(RegisterTeacherRequest request) {
 
         Department department = departmentRepository.findById(request.getDepartmentId())
                 .orElseThrow(() ->
-                        new RuntimeException("Department not found with ID: " + request.getDepartmentId()));
+                        new RuntimeException(
+                                "Department not found with ID: " + request.getDepartmentId()
+                        ));
 
         String encodedPassword = passwordEncoder.encode(request.getPassword());
 
@@ -64,7 +67,10 @@ public class TeacherService {
         teacher.setFirstName(request.getFirstName());
         teacher.setLastName(request.getLastName());
         teacher.setEmail(request.getEmail());
+
+        // Keep the legacy teacher password field encoded as well.
         teacher.setPassword(encodedPassword);
+
         teacher.setPhoneNumber(request.getPhoneNumber());
         teacher.setRole(Role.TEACHER);
         teacher.setSubject(request.getSubject());
@@ -82,7 +88,7 @@ public class TeacherService {
         userRepository.save(user);
         departmentRepository.save(department);
 
-        return teacher;
+        return teacherMapper.toDto(teacher);
     }
 
     @Transactional
@@ -90,18 +96,88 @@ public class TeacherService {
             UpdateTeacherRequest request,
             Long id
     ) {
-        var teacher = teacherRepository.findById(id).orElse(null);
+        Teacher teacher = teacherRepository.findById(id).orElse(null);
 
         if (teacher == null) {
             return ResponseEntity.notFound().build();
         }
 
+        // Update ordinary teacher fields.
         teacherMapper.update(request, teacher);
+
+        // Keep the linked login account synchronized.
+        User user = teacher.getUser();
+
+        if (user != null) {
+            if (request.getUsername() != null) {
+                user.setUsername(request.getUsername());
+            }
+
+            if (request.getFirstName() != null) {
+                user.setFirstName(request.getFirstName());
+            }
+
+            if (request.getLastName() != null) {
+                user.setLastName(request.getLastName());
+            }
+
+            if (request.getEmail() != null) {
+                user.setEmail(request.getEmail());
+            }
+
+            if (request.getPassword() != null
+                    && !request.getPassword().isBlank()) {
+
+                String encodedPassword =
+                        passwordEncoder.encode(request.getPassword());
+
+                user.setPassword(encodedPassword);
+                teacher.setPassword(encodedPassword);
+            }
+        }
+
+        // Change department only when a department ID was supplied.
+        if (request.getDepartmentId() != null) {
+
+            Department newDepartment = departmentRepository
+                    .findById(request.getDepartmentId())
+                    .orElseThrow(() ->
+                            new RuntimeException(
+                                    "Department not found with ID: "
+                                            + request.getDepartmentId()
+                            ));
+
+            Department oldDepartment = teacher.getDepartment();
+
+            if (oldDepartment == null
+                    || !oldDepartment.getId().equals(newDepartment.getId())) {
+
+                if (oldDepartment != null) {
+                    oldDepartment.setMembers(
+                            Math.max(0, oldDepartment.getMembers() - 1)
+                    );
+                    oldDepartment.getTeachers().remove(teacher);
+                }
+
+                newDepartment.setMembers(newDepartment.getMembers() + 1);
+                newDepartment.addTeacher(teacher);
+
+                teacher.setDepartment(newDepartment);
+
+                departmentRepository.save(newDepartment);
+
+                if (oldDepartment != null) {
+                    departmentRepository.save(oldDepartment);
+                }
+            }
+        }
+
         teacherRepository.save(teacher);
 
         return ResponseEntity.ok(teacherMapper.toDto(teacher));
     }
 
+    @Transactional(readOnly = true)
     public List<TeacherDto> getAllTeachers() {
         return teacherRepository.findAll()
                 .stream()
@@ -109,8 +185,10 @@ public class TeacherService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public ResponseEntity<TeacherDto> getTeacherById(Long id) {
-        var teacher = teacherRepository.findById(id).orElse(null);
+
+        Teacher teacher = teacherRepository.findById(id).orElse(null);
 
         if (teacher == null) {
             return ResponseEntity.notFound().build();
@@ -121,7 +199,8 @@ public class TeacherService {
 
     @Transactional
     public ResponseEntity<Void> deleteTeacherById(Long id) {
-        var teacher = teacherRepository.findById(id).orElse(null);
+
+        Teacher teacher = teacherRepository.findById(id).orElse(null);
 
         if (teacher == null) {
             return ResponseEntity.notFound().build();
@@ -130,8 +209,11 @@ public class TeacherService {
         Department department = teacher.getDepartment();
 
         if (department != null) {
-            department.setMembers(Math.max(0, department.getMembers() - 1));
+            department.setMembers(
+                    Math.max(0, department.getMembers() - 1)
+            );
             department.getTeachers().remove(teacher);
+            departmentRepository.save(department);
         }
 
         teacherRepository.delete(teacher);

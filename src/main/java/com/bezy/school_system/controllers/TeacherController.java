@@ -9,6 +9,8 @@ import com.bezy.school_system.services.*;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -26,8 +28,8 @@ public class TeacherController {
     private final TeacherService teacherService;
     private final EventService eventService;
     private final ExamService examService;
+    private final AssignmentRepository assignmentRepository;
     private final ResultSlipService resultSlipService;
-
     private final EventRepository eventRepository;
     private final PrincipalService principalService;
     private final ExamMapper examMapper;
@@ -36,14 +38,16 @@ public class TeacherController {
     // TEACHER MANAGEMENT
     // ==============================
 
-    @PostMapping
-    public ResponseEntity<?> createTeacher(
-            @RequestBody RegisterTeacherRequest request
-    ) {
-        var teacher = teacherService.createTeacherAccount(request);
 
-        return ResponseEntity.ok(teacherService.getTeacherById(teacher.getId()));
+    @PostMapping
+    public ResponseEntity<TeacherDto> createTeacher(
+            @Valid @RequestBody RegisterTeacherRequest request
+    ) {
+        TeacherDto teacher = teacherService.createTeacherAccount(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(teacher);
     }
+
 
     @GetMapping
     public ResponseEntity<?> getAllTeachers() {
@@ -57,13 +61,15 @@ public class TeacherController {
         return teacherService.getTeacherById(id);
     }
 
+
     @PutMapping("/{id}")
     public ResponseEntity<?> updateTeacher(
             @PathVariable Long id,
-            @RequestBody UpdateTeacherRequest request
+            @Valid @RequestBody UpdateTeacherRequest request
     ) {
         return teacherService.updateTeacherAccount(request, id);
     }
+
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteTeacher(
@@ -222,5 +228,23 @@ public class TeacherController {
         principalService.getPrincipal();
 
         return ResponseEntity.ok().build();
+    }
+
+    // ==============================
+// TEACHER SUBJECTS
+// ==============================
+
+    @GetMapping("/me/subjects")
+    public ResponseEntity<List<String>> getMySubjects(
+            Authentication authentication
+    ) {
+        Long userId = Long.valueOf(
+                authentication.getPrincipal().toString()
+        );
+
+        List<String> subjects =
+                assignmentRepository.findDistinctSubjectsByTeacherUserId(userId);
+
+        return ResponseEntity.ok(subjects);
     }
 }
