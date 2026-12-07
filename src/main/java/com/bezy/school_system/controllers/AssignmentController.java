@@ -4,6 +4,7 @@ package com.bezy.school_system.controllers;
 import com.bezy.school_system.dtos.AssignmentDto;
 import com.bezy.school_system.dtos.RegisterAssignmentRequest;
 import com.bezy.school_system.dtos.UpdateAssignmentRequest;
+import com.bezy.school_system.repositories.AssignmentRepository;
 import com.bezy.school_system.services.AssignmentService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -18,9 +19,11 @@ import java.util.List;
 public class AssignmentController {
 
     private final AssignmentService assignmentService;
+    private final AssignmentRepository assignmentRepository;
 
-    public AssignmentController(AssignmentService assignmentService) {
+    public AssignmentController(AssignmentService assignmentService, AssignmentRepository assignmentRepository) {
         this.assignmentService = assignmentService;
+        this.assignmentRepository = assignmentRepository;
     }
 
     @PostMapping
@@ -76,5 +79,18 @@ public class AssignmentController {
     ) {
         assignmentService.deleteAssignment(id);
         return ResponseEntity.noContent().build();
+    }
+    @GetMapping("/me/subjects")
+    public ResponseEntity<List<String>> getMySubjects(
+            Authentication authentication
+    ) {
+        Long userId = Long.valueOf(
+                authentication.getPrincipal().toString()
+        );
+
+        List<String> subjects =
+                assignmentRepository.findDistinctSubjectsByTeacherUserId(userId);
+
+        return ResponseEntity.ok(subjects);
     }
 }

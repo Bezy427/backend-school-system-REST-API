@@ -1,3 +1,4 @@
+
 package com.bezy.school_system.repositories;
 
 import com.bezy.school_system.entities.Lecture;
@@ -19,4 +20,15 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
         )
         """)
     List<Lecture> findLecturesForStudent(@Param("studentId") Long studentId);
+
+    @Query("""
+        SELECT DISTINCT l.subjectName
+        FROM Lecture l
+        WHERE l.teacher.user.id = :userId
+        AND l.subjectName IS NOT NULL
+        ORDER BY l.subjectName
+        """)
+    List<String> findDistinctSubjectsByTeacherUserId(
+            @Param("userId") Long userId
+    );
 }
