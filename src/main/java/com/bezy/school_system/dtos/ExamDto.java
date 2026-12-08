@@ -10,10 +10,20 @@ import java.time.LocalTime;
 public class ExamDto {
 
     private Long id;
+
     private Long studentId;
+
+    private Long subjectId;
+
+    private String subjectName;
+
     private LocalDate examDate;
+
     private String decision;
+
     private LocalTime startTime;
+
     private LocalTime endTime;
+
     private String postPone;
 }
