@@ -3,6 +3,7 @@ package com.bezy.school_system.services;
 
 import com.bezy.school_system.dtos.AssignmentDto;
 import com.bezy.school_system.dtos.RegisterAssignmentRequest;
+import com.bezy.school_system.dtos.TeacherAssignmentRequest;
 import com.bezy.school_system.dtos.UpdateAssignmentRequest;
 import com.bezy.school_system.entities.Assignment;
 import com.bezy.school_system.repositories.AssignmentRepository;
@@ -10,6 +11,7 @@ import com.bezy.school_system.repositories.StudentRepository;
 import com.bezy.school_system.repositories.SubjectRepository;
 import com.bezy.school_system.repositories.TeacherRepository;
 import com.bezy.school_system.mappers.AssignmentMapper;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +42,10 @@ public class AssignmentService {
         this.studentRepository = studentRepository;
     }
 
+    // =====================================================
+    // PRINCIPAL: CREATE ASSIGNMENT
+    // =====================================================
+
     @Transactional
     public AssignmentDto createAssignment(RegisterAssignmentRequest request) {
 
@@ -59,8 +65,14 @@ public class AssignmentService {
         assignment.setDueDate(request.getDueDate());
         assignment.setActions(request.getActions());
 
-        return assignmentMapper.toDto(assignmentRepository.save(assignment));
+        return assignmentMapper.toDto(
+                assignmentRepository.save(assignment)
+        );
     }
+
+    // =====================================================
+    // PRINCIPAL: UPDATE ASSIGNMENT
+    // =====================================================
 
     @Transactional
     public AssignmentDto updateAssignment(UpdateAssignmentRequest request) {
@@ -85,16 +97,123 @@ public class AssignmentService {
         assignment.setDueDate(request.getDueDate());
         assignment.setActions(request.getActions());
 
-        return assignmentMapper.toDto(assignmentRepository.save(assignment));
+        return assignmentMapper.toDto(
+                assignmentRepository.save(assignment)
+        );
     }
+
+    // =====================================================
+    // TEACHER: CREATE ASSIGNMENT
+    // =====================================================
+
+    @Transactional
+    public AssignmentDto createTeacherAssignment(
+            Long userId,
+            TeacherAssignmentRequest request
+    ) {
+
+        var teacher = teacherRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Teacher profile not found"
+                ));
+
+        var subject = subjectRepository.findById(request.subjectId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Subject not found"
+                ));
+
+        Assignment assignment = new Assignment();
+
+        assignment.setSubject(subject);
+        assignment.setTeacher(teacher);
+        assignment.setDueDate(request.dueDate());
+        assignment.setActions(request.actions());
+
+        return assignmentMapper.toDto(
+                assignmentRepository.save(assignment)
+        );
+    }
+
+    // =====================================================
+    // TEACHER: GET OWN ASSIGNMENTS
+    // =====================================================
+
+    @Transactional(readOnly = true)
+    public List<AssignmentDto> getTeacherAssignments(Long userId) {
+
+        return assignmentRepository
+                .findByTeacher_User_IdOrderByDueDateAsc(userId)
+                .stream()
+                .map(assignmentMapper::toDto)
+                .toList();
+    }
+
+    // =====================================================
+    // TEACHER: UPDATE OWN ASSIGNMENT
+    // =====================================================
+
+    @Transactional
+    public AssignmentDto updateTeacherAssignment(
+            Long userId,
+            Long assignmentId,
+            TeacherAssignmentRequest request
+    ) {
+
+        Assignment assignment = assignmentRepository
+                .findByIdAndTeacher_User_Id(assignmentId, userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Assignment not found"
+                ));
+
+        var subject = subjectRepository.findById(request.subjectId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Subject not found"
+                ));
+
+        assignment.setSubject(subject);
+        assignment.setDueDate(request.dueDate());
+        assignment.setActions(request.actions());
+
+        return assignmentMapper.toDto(
+                assignmentRepository.save(assignment)
+        );
+    }
+
+    // =====================================================
+    // TEACHER: DELETE OWN ASSIGNMENT
+    // =====================================================
+
+    @Transactional
+    public void deleteTeacherAssignment(
+            Long userId,
+            Long assignmentId
+    ) {
+
+        Assignment assignment = assignmentRepository
+                .findByIdAndTeacher_User_Id(assignmentId, userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Assignment not found"
+                ));
+
+        assignmentRepository.delete(assignment);
+    }
+
+    // =====================================================
+    // PRINCIPAL: GET ALL ASSIGNMENTS
+    // =====================================================
 
     @Transactional(readOnly = true)
     public List<AssignmentDto> getAllAssignments() {
+
         return assignmentRepository.findAll()
                 .stream()
                 .map(assignmentMapper::toDto)
                 .toList();
     }
+
+    // =====================================================
+    // GET ASSIGNMENT BY ID
+    // =====================================================
 
     @Transactional(readOnly = true)
     public AssignmentDto getAssignmentById(Long id) {
@@ -107,6 +226,10 @@ public class AssignmentService {
         return assignmentMapper.toDto(assignment);
     }
 
+    // =====================================================
+    // PRINCIPAL: DELETE ASSIGNMENT
+    // =====================================================
+
     @Transactional
     public void deleteAssignment(Long id) {
 
@@ -117,6 +240,10 @@ public class AssignmentService {
 
         assignmentRepository.delete(assignment);
     }
+
+    // =====================================================
+    // STUDENT: GET ASSIGNMENTS
+    // =====================================================
 
     @Transactional(readOnly = true)
     public List<AssignmentDto> getStudentAssignments(Long userId) {
