@@ -1,3 +1,4 @@
+
 package com.bezy.school_system.services;
 
 import com.bezy.school_system.dtos.RegisterResultRequest;
@@ -6,67 +7,99 @@ import com.bezy.school_system.dtos.UpdateResultRequest;
 import com.bezy.school_system.entities.Result;
 import com.bezy.school_system.mappers.ResultMapper;
 import com.bezy.school_system.repositories.ResultRepository;
-import org.antlr.v4.runtime.misc.LogManager;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ResultSlipService {
-    private ResultRepository resultRepository;
-    private ResultMapper resultMapper;
 
+    private final ResultRepository resultRepository;
+    private final ResultMapper resultMapper;
+
+    public ResultSlipService(
+            ResultRepository resultRepository,
+            ResultMapper resultMapper
+    ) {
+        this.resultRepository = resultRepository;
+        this.resultMapper = resultMapper;
+    }
+
+    @Transactional
     public ResponseEntity<?> createResultSlip(
-            @RequestBody RegisterResultRequest request
-    ){
+            RegisterResultRequest request
+    ) {
         Result result = new Result();
+
         result.setMarks(request.getMarks());
         result.setGrade(request.getGrade());
         result.setStatus(request.getStatus());
-        resultRepository.save(result);
-        return ResponseEntity.ok(result);
+
+        Result savedResult = resultRepository.save(result);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(resultMapper.toDto(savedResult));
     }
 
+    @Transactional(readOnly = true)
     public Iterable<ResultDto> getAllResults() {
+
         return resultRepository.findAll()
                 .stream()
                 .map(resultMapper::toDto)
                 .toList();
     }
 
-    public ResponseEntity<?> getResultById(
-            @PathVariable Long id
-    ){
-        var result = resultRepository.findById(id);
-        if(result == null){
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok().body(result);
+    @Transactional(readOnly = true)
+    public ResponseEntity<ResultDto> getResultById(Long id) {
+
+        Result result = resultRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Result not found"
+                ));
+
+        return ResponseEntity.ok(resultMapper.toDto(result));
     }
 
-    public ResponseEntity<?> updateResultById(
-            @PathVariable Long id,
-            @RequestBody UpdateResultRequest request
-    ){
-        var result = resultRepository.findById(request.getId()).orElse(null);
-        if(result == null){
-            return ResponseEntity.notFound().build();
+    @Transactional
+    public ResponseEntity<ResultDto> updateResultById(
+            Long id,
+            UpdateResultRequest request
+    ) {
+
+        Result result = resultRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Result not found"
+                ));
+
+        result.setMarks(request.getMarks());
+        result.setGrade(request.getGrade());
+
+        if (request.getStatus() != null) {
+            result.setStatus(request.getStatus());
         }
 
-        resultMapper.update(request, result);
-        resultRepository.save(result);
-        return ResponseEntity.ok().build();
+        Result updatedResult = resultRepository.save(result);
+
+        return ResponseEntity.ok(resultMapper.toDto(updatedResult));
     }
 
-    public ResponseEntity<?> deleteResultById(
-            @PathVariable Long id
-    ){
-        var result = resultRepository.findById(id).orElse(null);
-        if(result == null){
-            return ResponseEntity.notFound().build();
-        }
+    @Transactional
+    public ResponseEntity<Void> deleteResultById(Long id) {
+
+        Result result = resultRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Result not found"
+                ));
+
         resultRepository.delete(result);
-        return ResponseEntity.ok().build();
+
+        return ResponseEntity.noContent().build();
     }
 }
