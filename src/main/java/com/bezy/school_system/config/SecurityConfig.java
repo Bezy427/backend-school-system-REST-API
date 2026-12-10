@@ -120,6 +120,8 @@ public class SecurityConfig {
                         .requestMatchers("/students/**").hasRole("STUDENT")
                         .requestMatchers("/teachers/**").hasAnyRole("TEACHER", "PRINCIPAL")
                         .requestMatchers("/principal/**").hasRole("PRINCIPAL")
+                        .requestMatchers("/assignments/teacher/**").hasRole("TEACHER")
+                        .requestMatchers("/results/teacher/**").hasRole("TEACHER")
                         .anyRequest().authenticated()
                 )
 
