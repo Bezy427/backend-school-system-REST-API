@@ -6,6 +6,7 @@ import com.bezy.school_system.dtos.ResultDto;
 import com.bezy.school_system.dtos.UpdateResultRequest;
 import com.bezy.school_system.entities.Exam;
 import com.bezy.school_system.entities.Result;
+import com.bezy.school_system.entities.Status;
 import com.bezy.school_system.mappers.ResultMapper;
 import com.bezy.school_system.repositories.EnrollmentRepository;
 import com.bezy.school_system.repositories.ExamRepository;
@@ -50,28 +51,43 @@ public class ResultService {
         this.resultMapper = resultMapper;
     }
 
+
     @Transactional(readOnly = true)
     public List<Exam> getMyExams(Long userId) {
-
         verifyTeacher(userId);
 
         List<String> subjects =
                 lectureRepository.findDistinctSubjectsByTeacherUserId(userId);
 
+        System.out.println("========== RESULTS DEBUG ==========");
+        System.out.println("Teacher user ID: " + userId);
+        System.out.println("Subjects assigned to teacher: " + subjects);
+
+        List<Exam> allExams = examRepository.findAll();
+
+        System.out.println("All exams in database: " +
+                allExams.stream()
+                        .map(exam -> exam.getId() + " - " +
+                                (exam.getSubject() != null
+                                        ? exam.getSubject().getSubjectName()
+                                        : "NO SUBJECT"))
+                        .toList());
+
+        System.out.println("====================================");
+
         if (subjects.isEmpty()) {
             return List.of();
         }
 
-        return examRepository.findAll()
-                .stream()
+        return allExams.stream()
                 .filter(exam -> exam.getSubject() != null
                         && exam.getSubject().getSubjectName() != null)
                 .filter(exam -> subjects.stream().anyMatch(subject ->
                         subject.equalsIgnoreCase(
-                                exam.getSubject().getSubjectName()
-                        )))
+                                exam.getSubject().getSubjectName())))
                 .toList();
     }
+
 
     @Transactional(readOnly = true)
     public List<ResultDto> getExamResults(
@@ -151,6 +167,12 @@ public class ResultService {
         result.setStudent(student);
         result.setMarks(request.getMarks().trim());
         result.setGrade(request.getGrade().trim());
+
+        result.setStatus(
+                request.getStatus() != null
+                        ? request.getStatus()
+                        : Status.PRESENT
+        );
 
         return resultMapper.toDto(resultRepository.save(result));
     }

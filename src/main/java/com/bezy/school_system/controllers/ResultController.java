@@ -36,6 +36,12 @@ public class ResultController {
         Long userId = Long.valueOf(
                 authentication.getPrincipal().toString()
         );
+        System.out.println("========== TEACHER RESULTS DEBUG ==========");
+        System.out.println("Authenticated principal: " + authentication.getPrincipal());
+        System.out.println("Authenticated name: " + authentication.getName());
+        System.out.println("Extracted user ID: " + userId);
+        System.out.println("Authorities: " + authentication.getAuthorities());
+        System.out.println("===========================================");
 
         return ResponseEntity.ok(
                 resultService.getMyExams(userId)
@@ -43,6 +49,7 @@ public class ResultController {
                         .map(examMapper::toDto)
                         .toList()
         );
+
     }
 
     @GetMapping("/exam/{examId}")
