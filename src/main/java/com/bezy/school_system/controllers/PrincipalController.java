@@ -2,17 +2,21 @@
 package com.bezy.school_system.controllers;
 
 import com.bezy.school_system.dtos.PrincipalDto;
+import com.bezy.school_system.dtos.RegisterPrincipalRequest;
 import com.bezy.school_system.dtos.RegisterLectureRequest;
 import com.bezy.school_system.dtos.UpdateLectureRequest;
+import com.bezy.school_system.dtos.UpdatePrincipalRequest;
+
 import com.bezy.school_system.entities.Lecture;
-import com.bezy.school_system.entities.Principal;
-import com.bezy.school_system.repositories.TeacherRepository;
-import com.bezy.school_system.services.LectureService;
+
 import com.bezy.school_system.repositories.PrincipalRepository;
 import com.bezy.school_system.mappers.PrincipalMapper;
+import com.bezy.school_system.services.PrincipalService;
+import com.bezy.school_system.services.LectureService;
 
-import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,47 +26,71 @@ import java.util.List;
 @RequestMapping("/principal")
 public class PrincipalController {
 
-    private final PrincipalRepository principalRepository;
-    private final PrincipalMapper principalMapper;
+    private final PrincipalService principalService;
     private final LectureService lectureService;
-    private TeacherRepository teacherRepository;
 
     public PrincipalController(
-            PrincipalRepository principalRepository,
-            PrincipalMapper principalMapper,
-            LectureService lectureService) {
-
-        this.principalRepository = principalRepository;
-        this.principalMapper = principalMapper;
+            PrincipalService principalService,
+            LectureService lectureService
+    ) {
+        this.principalService = principalService;
         this.lectureService = lectureService;
     }
 
-    @GetMapping
-    public List<Principal> getAllPrincipals() {
-        return principalRepository.findAll()
-                .stream()
-                .toList();
+    // ==============================
+    // PRINCIPAL MANAGEMENT
+    // ==============================
+
+    // CREATE PRINCIPAL ACCOUNT
+    @PostMapping
+    public ResponseEntity<PrincipalDto> createPrincipal(
+            @Valid @RequestBody RegisterPrincipalRequest request
+    ) {
+        PrincipalDto principal =
+                principalService.createPrincipal(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(principal);
     }
 
-    // CREATE LECTURE
+    // GET ALL PRINCIPALS
+    @GetMapping
+    public ResponseEntity<List<PrincipalDto>> getAllPrincipals() {
+        return ResponseEntity.ok(principalService.getPrincipal());
+    }
+
+    // UPDATE PRINCIPAL
+    @PutMapping("/{id}")
+    public ResponseEntity<PrincipalDto> updatePrincipal(
+            @PathVariable Long id,
+            @RequestBody UpdatePrincipalRequest request
+    ) {
+        return principalService.updatePrincipal(request, id);
+    }
+
+    // ==============================
+    // LECTURE MANAGEMENT
+    // ==============================
+
     @PostMapping("/lectures")
     public ResponseEntity<Lecture> createLecture(
-            @Valid @RequestBody RegisterLectureRequest request) {
-
+            @Valid @RequestBody RegisterLectureRequest request
+    ) {
         Lecture lecture = lectureService.createLecture(request);
+
         return ResponseEntity.ok(lecture);
     }
 
-    // GET ALL LECTURES
     @GetMapping("/lectures")
     public ResponseEntity<?> getAllLectures() {
         return ResponseEntity.ok(lectureService.getAllLecture());
     }
 
-    // GET LECTURE BY ID
     @GetMapping("/lectures/{id}")
-    public ResponseEntity<?> getLectureById(@PathVariable Long id) {
-
+    public ResponseEntity<?> getLectureById(
+            @PathVariable Long id
+    ) {
         var lecture = lectureService.getLectureById(id);
 
         if (lecture == null) {
@@ -71,18 +99,19 @@ public class PrincipalController {
 
         return ResponseEntity.ok(lecture);
     }
-    // UPDATE LECTURE
+
     @PutMapping("/lectures/{id}")
     public ResponseEntity<?> updateLecture(
             @PathVariable Long id,
-            @RequestBody UpdateLectureRequest request) {
-
+            @RequestBody UpdateLectureRequest request
+    ) {
         return lectureService.updateLectureById(id, request);
     }
 
-    // DELETE LECTURE
     @DeleteMapping("/lectures/{id}")
-    public ResponseEntity<?> deleteLecture(@PathVariable Long id) {
+    public ResponseEntity<?> deleteLecture(
+            @PathVariable Long id
+    ) {
         return lectureService.deleteLectureById(id);
     }
 }

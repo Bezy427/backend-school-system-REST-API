@@ -1,16 +1,19 @@
+
 package com.bezy.school_system.dtos;
 
-import com.bezy.school_system.entities.Student;
-import com.bezy.school_system.entities.User;
 import lombok.Data;
 
-import java.util.Date;
+import java.time.LocalDate;
 
 @Data
 public class PrincipalDto {
+
     private Long id;
     private String officeLocation;
-    private Date startDate;
-    private User user_id;
-    private Student student_id;
+    private LocalDate startDate;
+
+    private String firstName;
+    private String lastName;
+    private String email;
+    private String username;
 }
