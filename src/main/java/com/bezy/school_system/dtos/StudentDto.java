@@ -1,6 +1,7 @@
 
 package com.bezy.school_system.dtos;
 
+import com.bezy.school_system.entities.AccountStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
@@ -27,7 +28,7 @@ public class StudentDto {
     private LocalDate dateOfBirth;
     private String gender;
     private String parentContact;
-
+    private AccountStatus accountStatus;
     // Only expose the associated user's ID, never the complete User entity.
     private Long userId;
 }

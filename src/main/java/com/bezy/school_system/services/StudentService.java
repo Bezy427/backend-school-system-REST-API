@@ -143,4 +143,63 @@ public class StudentService {
                 .map(studentMapper::toDto)
                 .toList();
     }
+    @Transactional
+    public ResponseEntity<?> deactivateStudent(Long studentId) {
+        Student student = studentRepository.findById(studentId)
+                .orElse(null);
+
+        if (student == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        User user = student.getUser();
+
+        if (user == null) {
+            return ResponseEntity.badRequest()
+                    .body("Student has no linked user account.");
+        }
+
+        if (user.getAccountStatus() == AccountStatus.INACTIVE) {
+            return ResponseEntity.badRequest()
+                    .body("Student account is already inactive.");
+        }
+
+        user.setAccountStatus(AccountStatus.INACTIVE);
+        userRepository.save(user);
+
+        return ResponseEntity.ok(
+                "Student account deactivated successfully."
+        );
+    }
+
+    @Transactional
+    public ResponseEntity<?> activateStudent(Long studentId) {
+        Student student = studentRepository.findById(studentId)
+                .orElse(null);
+
+        if (student == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        User user = student.getUser();
+
+        if (user == null) {
+            return ResponseEntity.badRequest()
+                    .body("Student has no linked user account.");
+        }
+
+        if (user.getAccountStatus() == AccountStatus.ACTIVE) {
+            return ResponseEntity.badRequest()
+                    .body("Student account is already active.");
+        }
+
+        user.setAccountStatus(AccountStatus.ACTIVE);
+        userRepository.save(user);
+
+        return ResponseEntity.ok(
+                "Student account activated successfully."
+        );
+    }
 }
+
+
