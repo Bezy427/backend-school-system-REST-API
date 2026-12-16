@@ -112,16 +112,31 @@ public class SecurityConfig {
                 .authorizeHttpRequests(c -> c
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
+
+                        // Authentication and registration
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.POST, "/students").permitAll()
                         .requestMatchers(HttpMethod.POST, "/teachers").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/principal").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/principal").permitAll()
+
+                        // Principal management API
+                        .requestMatchers("/api/**").hasRole("PRINCIPAL")
+
+                        // Student endpoints
                         .requestMatchers("/students/**").hasRole("STUDENT")
-                        .requestMatchers("/teachers/**").hasAnyRole("TEACHER", "PRINCIPAL")
+
+                        // Teacher and principal endpoints
+                        .requestMatchers("/teachers/**")
+                        .hasAnyRole("TEACHER", "PRINCIPAL")
+
                         .requestMatchers("/principal/**").hasRole("PRINCIPAL")
+
+                        // Teacher-specific operations
                         .requestMatchers("/assignments/teacher/**").hasRole("TEACHER")
                         .requestMatchers("/results/teacher/**").hasRole("TEACHER")
+
                         .anyRequest().authenticated()
                 )
 

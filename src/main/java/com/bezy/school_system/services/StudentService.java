@@ -1,15 +1,20 @@
+
 package com.bezy.school_system.services;
 
 import com.bezy.school_system.dtos.RegisterStudentRequest;
 import com.bezy.school_system.dtos.StudentDto;
 import com.bezy.school_system.dtos.UpdateStudentRequest;
+
 import com.bezy.school_system.entities.AccountStatus;
 import com.bezy.school_system.entities.Role;
 import com.bezy.school_system.entities.Student;
 import com.bezy.school_system.entities.User;
+
 import com.bezy.school_system.mappers.StudentMapper;
+
 import com.bezy.school_system.repositories.StudentRepository;
 import com.bezy.school_system.repositories.UserRepository;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -38,7 +43,6 @@ public class StudentService {
     @Transactional
     public Student createStudentAccount(RegisterStudentRequest request) {
 
-        // Create authentication account
         User user = new User();
 
         user.setUsername(request.getUsername());
@@ -49,10 +53,8 @@ public class StudentService {
         user.setRole(Role.STUDENT);
         user.setAccountStatus(AccountStatus.ACTIVE);
 
-        // Save user first to generate its ID
         User savedUser = userRepository.save(user);
 
-        // Create student profile
         Student student = new Student();
 
         student.setUsername(request.getUsername());
@@ -66,35 +68,65 @@ public class StudentService {
         student.setGrade(request.getGrade());
         student.setDateOfBirth(request.getDateOfBirth());
 
-        // Set owning side of relationship
         student.setUser(savedUser);
-
-        // Set inverse side
         savedUser.setStudent(student);
 
-        // Save student explicitly
         return studentRepository.save(student);
     }
 
-    public ResponseEntity<?> updateStudentAccount(
+    @Transactional
+    public ResponseEntity<StudentDto> updateStudentAccount(
             UpdateStudentRequest request,
             Long id
     ) {
-        var student = studentRepository.findById(id).orElse(null);
+
+        Student student = studentRepository.findById(id).orElse(null);
 
         if (student == null) {
             return ResponseEntity.notFound().build();
         }
 
+        User user = student.getUser();
+
+        // Update student profile fields.
         studentMapper.update(request, student);
+
+        // Synchronize authentication account details.
+        if (request.getFirstName() != null) {
+            user.setFirstName(request.getFirstName());
+        }
+
+        if (request.getLastName() != null) {
+            user.setLastName(request.getLastName());
+        }
+
+        if (request.getEmail() != null) {
+            user.setEmail(request.getEmail());
+        }
+
+        if (request.getUsername() != null) {
+            user.setUsername(request.getUsername());
+        }
+
+        // Update password only when a new password is supplied.
+        if (request.getPassword() != null
+                && !request.getPassword().isBlank()) {
+
+            user.setPassword(
+                    passwordEncoder.encode(request.getPassword())
+            );
+        }
+
+        userRepository.save(user);
         studentRepository.save(student);
 
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(studentMapper.toDto(student));
     }
 
+    @Transactional(readOnly = true)
     public ResponseEntity<StudentDto> getStudentById(Long id) {
 
-        var student = studentRepository.findById(id).orElse(null);
+        Student student = studentRepository.findById(id).orElse(null);
 
         if (student == null) {
             return ResponseEntity.notFound().build();
@@ -103,6 +135,7 @@ public class StudentService {
         return ResponseEntity.ok(studentMapper.toDto(student));
     }
 
+    @Transactional(readOnly = true)
     public Iterable<StudentDto> getAllStudents() {
 
         return studentRepository.findAll()

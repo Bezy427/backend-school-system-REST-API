@@ -187,9 +187,8 @@ public class UserController {
             @PathVariable(name = "id") Long id,
             @RequestBody UpdateStudentRequest request
     ){
-        studentService.updateStudentAccount(request, id);
+        return studentService.updateStudentAccount(request, id);
 
-        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/students/{id}")
