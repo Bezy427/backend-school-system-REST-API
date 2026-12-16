@@ -20,7 +20,7 @@ public class StudentDto {
     @NotBlank(message = "First name is required!")
     @Pattern(regexp = "^[\\w\\s-]+$")
     private String firstName;
-
+    private String username;
     private String lastName;
     private String email;
     private String registrationNumber;

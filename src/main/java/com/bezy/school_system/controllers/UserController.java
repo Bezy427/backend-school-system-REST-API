@@ -564,4 +564,16 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
+
+    @PatchMapping("/students/{id}/deactivate")
+    public ResponseEntity<?> deactivateStudent(@PathVariable Long id) {
+        return studentService.deactivateStudent(id);
+    }
+
+    @PatchMapping("/students/{id}/activate")
+    public ResponseEntity<?> activateStudent(@PathVariable Long id) {
+        return studentService.activateStudent(id);
+    }
+
+
 }
