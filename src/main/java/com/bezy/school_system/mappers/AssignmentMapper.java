@@ -16,5 +16,6 @@ public interface AssignmentMapper {
             target = "teacherName",
             expression = "java(assignment.getTeacher().getFirstName() + \" \" + assignment.getTeacher().getLastName())"
     )
+    @Mapping(target = "academicYear", source = "academicYear")
     AssignmentDto toDto(Assignment assignment);
 }

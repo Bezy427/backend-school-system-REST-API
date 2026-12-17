@@ -6,11 +6,11 @@ import com.bezy.school_system.dtos.RegisterAssignmentRequest;
 import com.bezy.school_system.dtos.TeacherAssignmentRequest;
 import com.bezy.school_system.dtos.UpdateAssignmentRequest;
 import com.bezy.school_system.entities.Assignment;
+import com.bezy.school_system.mappers.AssignmentMapper;
 import com.bezy.school_system.repositories.AssignmentRepository;
 import com.bezy.school_system.repositories.StudentRepository;
 import com.bezy.school_system.repositories.SubjectRepository;
 import com.bezy.school_system.repositories.TeacherRepository;
-import com.bezy.school_system.mappers.AssignmentMapper;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -64,6 +64,7 @@ public class AssignmentService {
         assignment.setTeacher(teacher);
         assignment.setDueDate(request.getDueDate());
         assignment.setActions(request.getActions());
+        assignment.setAcademicYear(request.getAcademicYear());
 
         return assignmentMapper.toDto(
                 assignmentRepository.save(assignment)
@@ -96,6 +97,7 @@ public class AssignmentService {
         assignment.setTeacher(teacher);
         assignment.setDueDate(request.getDueDate());
         assignment.setActions(request.getActions());
+        assignment.setAcademicYear(request.getAcademicYear());
 
         return assignmentMapper.toDto(
                 assignmentRepository.save(assignment)
@@ -123,11 +125,11 @@ public class AssignmentService {
                 ));
 
         Assignment assignment = new Assignment();
-
         assignment.setSubject(subject);
         assignment.setTeacher(teacher);
         assignment.setDueDate(request.dueDate());
         assignment.setActions(request.actions());
+        assignment.setAcademicYear(request.academicYear());
 
         return assignmentMapper.toDto(
                 assignmentRepository.save(assignment)
@@ -173,6 +175,7 @@ public class AssignmentService {
         assignment.setSubject(subject);
         assignment.setDueDate(request.dueDate());
         assignment.setActions(request.actions());
+        assignment.setAcademicYear(request.academicYear());
 
         return assignmentMapper.toDto(
                 assignmentRepository.save(assignment)
@@ -254,9 +257,7 @@ public class AssignmentService {
                 ));
 
         return assignmentRepository
-                .findDistinctBySubject_Enrollments_Student_IdOrderByDueDateAsc(
-                        student.getId()
-                )
+                .findAssignmentsForStudentByEnrollment(student.getId())
                 .stream()
                 .map(assignmentMapper::toDto)
                 .toList();

@@ -10,6 +10,7 @@ public record AssignmentDto(
         Long subjectId,
         String subjectName,
         Long teacherId,
-        String teacherName
+        String teacherName,
+        String academicYear
 ) {
 }

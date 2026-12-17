@@ -4,17 +4,19 @@ package com.bezy.school_system.services;
 import com.bezy.school_system.dtos.AssignmentSubmissionDto;
 import com.bezy.school_system.dtos.RegisterAssignmentSubmissionRequest;
 import com.bezy.school_system.dtos.UpdateAssignmentSubmissionRequest;
+import com.bezy.school_system.dtos.GradeAssignmentSubmissionRequest;
 import com.bezy.school_system.entities.AssignmentSubmission;
 import com.bezy.school_system.entities.SubmissionStatus;
-import com.bezy.school_system.dtos.GradeAssignmentSubmissionRequest;
 import com.bezy.school_system.mappers.AssignmentSubmissionMapper;
-import com.bezy.school_system.repositories.*;
+import com.bezy.school_system.repositories.AssignmentRepository;
 import com.bezy.school_system.repositories.AssignmentSubmissionRepository;
+import com.bezy.school_system.repositories.StudentRepository;
+import com.bezy.school_system.repositories.TeacherRepository;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,7 +27,6 @@ public class AssignmentSubmissionService {
     private final AssignmentSubmissionRepository submissionRepository;
     private final AssignmentRepository assignmentRepository;
     private final StudentRepository studentRepository;
-    private final EnrollmentRepository enrollmentRepository;
     private final AssignmentSubmissionMapper submissionMapper;
     private final TeacherRepository teacherRepository;
 
@@ -33,23 +34,26 @@ public class AssignmentSubmissionService {
             AssignmentSubmissionRepository submissionRepository,
             AssignmentRepository assignmentRepository,
             StudentRepository studentRepository,
-            EnrollmentRepository enrollmentRepository,
             AssignmentSubmissionMapper submissionMapper,
             TeacherRepository teacherRepository
     ) {
         this.submissionRepository = submissionRepository;
         this.assignmentRepository = assignmentRepository;
         this.studentRepository = studentRepository;
-        this.enrollmentRepository = enrollmentRepository;
         this.submissionMapper = submissionMapper;
         this.teacherRepository = teacherRepository;
     }
+
+    // =====================================================
+    // STUDENT: SUBMIT ASSIGNMENT
+    // =====================================================
 
     @Transactional
     public AssignmentSubmissionDto submitAssignment(
             Long userId,
             RegisterAssignmentSubmissionRequest request
     ) {
+
         var student = studentRepository.findByUser_Id(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -63,18 +67,10 @@ public class AssignmentSubmissionService {
                 "Assignment not found"
         ));
 
-        boolean enrolled = enrollmentRepository
-                .existsByStudent_IdAndSubject_Id(
-                        student.getId(),
-                        assignment.getSubject().getId()
-                );
-
-        if (!enrolled) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not enrolled in this assignment's subject"
-            );
-        }
+        validateStudentEnrollment(
+                assignment.getId(),
+                student.getId()
+        );
 
         validateSubmissionContent(
                 request.getSubmissionText(),
@@ -115,12 +111,17 @@ public class AssignmentSubmissionService {
         );
     }
 
+    // =====================================================
+    // STUDENT: UPDATE SUBMISSION
+    // =====================================================
+
     @Transactional
     public AssignmentSubmissionDto updateSubmission(
             Long userId,
             Long submissionId,
             UpdateAssignmentSubmissionRequest request
     ) {
+
         var student = studentRepository.findByUser_Id(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -148,6 +149,11 @@ public class AssignmentSubmissionService {
             );
         }
 
+        validateStudentEnrollment(
+                submission.getAssignment().getId(),
+                student.getId()
+        );
+
         validateSubmissionContent(
                 request.getSubmissionText(),
                 request.getFileUrl()
@@ -170,6 +176,10 @@ public class AssignmentSubmissionService {
         );
     }
 
+    // =====================================================
+    // STUDENT: GET OWN SUBMISSIONS
+    // =====================================================
+
     @Transactional(readOnly = true)
     public List<AssignmentSubmissionDto> getMySubmissions(Long userId) {
 
@@ -186,11 +196,16 @@ public class AssignmentSubmissionService {
                 .toList();
     }
 
+    // =====================================================
+    // STUDENT: GET SUBMISSION FOR ASSIGNMENT
+    // =====================================================
+
     @Transactional(readOnly = true)
     public AssignmentSubmissionDto getMySubmission(
             Long userId,
             Long assignmentId
     ) {
+
         var student = studentRepository.findByUser_Id(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -210,10 +225,38 @@ public class AssignmentSubmissionService {
         return submissionMapper.toDto(submission);
     }
 
+    // =====================================================
+    // VALIDATE STUDENT ENROLLMENT
+    // =====================================================
+
+    private void validateStudentEnrollment(
+            Long assignmentId,
+            Long studentId
+    ) {
+
+        boolean enrolled = assignmentRepository
+                .existsForStudentAndAcademicYear(
+                        assignmentId,
+                        studentId
+                );
+
+        if (!enrolled) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not enrolled in this assignment's subject for its academic year"
+            );
+        }
+    }
+
+    // =====================================================
+    // VALIDATE SUBMISSION CONTENT
+    // =====================================================
+
     private void validateSubmissionContent(
             String submissionText,
             String fileUrl
     ) {
+
         boolean hasText = submissionText != null
                 && !submissionText.isBlank();
 
@@ -227,6 +270,10 @@ public class AssignmentSubmissionService {
             );
         }
     }
+
+    // =====================================================
+    // TEACHER: GET ALL OWN SUBMISSIONS
+    // =====================================================
 
     @Transactional(readOnly = true)
     public List<AssignmentSubmissionDto> getTeacherSubmissions(Long userId) {
@@ -243,6 +290,10 @@ public class AssignmentSubmissionService {
                 .map(submissionMapper::toDto)
                 .toList();
     }
+
+    // =====================================================
+    // TEACHER: GET SUBMISSIONS FOR ASSIGNMENT
+    // =====================================================
 
     @Transactional(readOnly = true)
     public List<AssignmentSubmissionDto> getSubmissionsForAssignment(
@@ -265,6 +316,10 @@ public class AssignmentSubmissionService {
                 .map(submissionMapper::toDto)
                 .toList();
     }
+
+    // =====================================================
+    // TEACHER: GRADE SUBMISSION
+    // =====================================================
 
     @Transactional
     public AssignmentSubmissionDto gradeSubmission(
@@ -305,5 +360,4 @@ public class AssignmentSubmissionService {
                 submissionRepository.save(submission)
         );
     }
-
 }
