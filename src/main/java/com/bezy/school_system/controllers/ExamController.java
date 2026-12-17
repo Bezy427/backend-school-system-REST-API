@@ -7,7 +7,9 @@ import com.bezy.school_system.entities.Subject;
 import com.bezy.school_system.mappers.ExamMapper;
 import com.bezy.school_system.repositories.ExamRepository;
 import com.bezy.school_system.repositories.SubjectRepository;
+
 import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -45,8 +47,10 @@ public class ExamController {
     public ResponseEntity<?> createExam(
             @Valid @RequestBody CreateExamRequest request
     ) {
+
         if (request.getEndTime().isBefore(request.getStartTime())
                 || request.getEndTime().equals(request.getStartTime())) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Exam end time must be after start time."
@@ -60,8 +64,10 @@ public class ExamController {
                 ));
 
         Exam exam = new Exam();
+
         exam.setSubject(subject);
         exam.setSubjectName(subject.getSubjectName());
+        exam.setAcademicYear(request.getAcademicYear().trim());
         exam.setExamDate(request.getExamDate());
         exam.setStartTime(request.getStartTime());
         exam.setEndTime(request.getEndTime());

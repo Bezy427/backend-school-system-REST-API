@@ -1,3 +1,4 @@
+
 package com.bezy.school_system.entities;
 
 import jakarta.persistence.*;
@@ -14,6 +15,7 @@ import java.util.Set;
 @Entity
 @Table(name = "exams")
 public class Exam {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -25,6 +27,9 @@ public class Exam {
 
     @Column(name = "subject_name")
     private String subjectName;
+
+    @Column(name = "academic_year", length = 20)
+    private String academicYear;
 
     @Column(name = "exam_date")
     private LocalDate examDate;
@@ -79,6 +84,22 @@ public class Exam {
         this.subject = subject;
     }
 
+    public String getSubjectName() {
+        return subjectName;
+    }
+
+    public void setSubjectName(String subjectName) {
+        this.subjectName = subjectName;
+    }
+
+    public String getAcademicYear() {
+        return academicYear;
+    }
+
+    public void setAcademicYear(String academicYear) {
+        this.academicYear = academicYear;
+    }
+
     public LocalDate getExamDate() {
         return examDate;
     }
@@ -90,27 +111,23 @@ public class Exam {
     public PostPone getPostpone() {
         return postpone;
     }
+
     public void setPostpone(PostPone postpone) {
         this.postpone = postpone;
-    }
-
-    public String getSubjectName() {
-        return subjectName;
-    }
-
-    public void setSubjectName(String subjectName) {
-        this.subjectName = subjectName;
     }
 
     public LocalTime getStartTime() {
         return startTime;
     }
+
     public void setStartTime(LocalTime startTime) {
         this.startTime = startTime;
     }
+
     public LocalTime getEndTime() {
         return endTime;
     }
+
     public void setEndTime(LocalTime endTime) {
         this.endTime = endTime;
     }

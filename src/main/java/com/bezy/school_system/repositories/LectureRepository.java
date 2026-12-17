@@ -31,4 +31,9 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
     List<String> findDistinctSubjectsByTeacherUserId(
             @Param("userId") Long userId
     );
+
+    boolean existsByTeacher_User_IdAndSubjectNameIgnoreCase(
+            Long userId,
+            String subjectName
+    );
 }

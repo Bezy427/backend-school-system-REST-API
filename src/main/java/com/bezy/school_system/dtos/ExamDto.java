@@ -17,6 +17,8 @@ public class ExamDto {
 
     private String subjectName;
 
+    private String academicYear;
+
     private LocalDate examDate;
 
     private String decision;

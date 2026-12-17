@@ -14,5 +14,6 @@ public interface ExamMapper {
     @Mapping(source = "postpone", target = "postPone")
     @Mapping(source = "subject.id", target = "subjectId")
     @Mapping(source = "subject.subjectName", target = "subjectName")
+    @Mapping(source = "academicYear", target = "academicYear")
     ExamDto toDto(Exam exam);
 }
