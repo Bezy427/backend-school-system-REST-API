@@ -1,6 +1,9 @@
+
 package com.bezy.school_system.entities;
 
 public enum Status {
     PRESENT,
-    ABSENT
+    ABSENT,
+    LATE,
+    EXCUSED
 }

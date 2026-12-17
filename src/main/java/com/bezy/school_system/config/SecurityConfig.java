@@ -11,18 +11,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.Customizer;
-
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -70,7 +67,6 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
@@ -102,14 +98,14 @@ public class SecurityConfig {
 
         http
                 .cors(Customizer.withDefaults())
-
                 .csrf(AbstractHttpConfigurer::disable)
 
-                .sessionManagement(c -> c
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                .sessionManagement(c ->
+                        c.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
                 .authorizeHttpRequests(c -> c
+
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
 
@@ -121,21 +117,38 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/principal").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/principal").permitAll()
 
-                        // Principal management API
+                        // Principal-only API
                         .requestMatchers("/api/**").hasRole("PRINCIPAL")
 
-                        // Student endpoints
+                        // Student-only endpoints
                         .requestMatchers("/students/**").hasRole("STUDENT")
 
-                        // Teacher and principal endpoints
+                        // Student can access only their own enrollment endpoint
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/enrollments/my-enrollments"
+                        ).hasRole("STUDENT")
+                        .requestMatchers("/results/student/**").hasRole("STUDENT")
+                        .requestMatchers("/attendance/student/**").hasRole("STUDENT")
+
+                        // All enrollment administration is principal-only
+                        .requestMatchers(
+                                "/enrollments",
+                                "/enrollments/**"
+                        ).hasRole("PRINCIPAL")
+
                         .requestMatchers("/teachers/**")
                         .hasAnyRole("TEACHER", "PRINCIPAL")
 
-                        .requestMatchers("/principal/**").hasRole("PRINCIPAL")
+                        .requestMatchers("/principal/**")
+                        .hasRole("PRINCIPAL")
 
-                        // Teacher-specific operations
-                        .requestMatchers("/assignments/teacher/**").hasRole("TEACHER")
-                        .requestMatchers("/results/teacher/**").hasRole("TEACHER")
+                        .requestMatchers("/assignments/teacher/**")
+                        .hasRole("TEACHER")
+
+                        .requestMatchers("/results/teacher/**")
+                        .hasRole("TEACHER")
+                        .requestMatchers("/attendance/teacher/**").hasRole("TEACHER")
 
                         .anyRequest().authenticated()
                 )
@@ -148,14 +161,13 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(c -> {
-
                     c.authenticationEntryPoint(
                             new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
                     );
 
-                    c.accessDeniedHandler((request, response, exception) -> {
-                        response.setStatus(HttpStatus.FORBIDDEN.value());
-                    });
+                    c.accessDeniedHandler((request, response, exception) ->
+                            response.setStatus(HttpStatus.FORBIDDEN.value())
+                    );
                 });
 
         return http.build();
