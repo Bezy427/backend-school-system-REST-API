@@ -9,12 +9,14 @@ import java.util.Optional;
 
 public interface ResultRepository extends JpaRepository<Result, Long> {
 
-    List<Result> findByExam_IdOrderByStudent_FirstNameAsc(
-            Long examId
-    );
+    List<Result> findByExam_IdOrderByStudent_FirstNameAsc(Long examId);
 
     Optional<Result> findByExam_IdAndStudent_Id(
             Long examId,
+            Long studentId
+    );
+
+    List<Result> findByStudent_IdOrderByExam_ExamDateDesc(
             Long studentId
     );
 }
