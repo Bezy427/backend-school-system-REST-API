@@ -1,3 +1,4 @@
+
 package com.bezy.school_system.entities;
 
 import jakarta.persistence.*;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "enrollments")
 public class Enrollment {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -19,18 +21,23 @@ public class Enrollment {
     @Column(name = "date_issued")
     private LocalDate dateIssued;
 
-    @ManyToOne
-    @JoinColumn(name = "student_id")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_id", nullable = false)
     private Student student;
 
-    @ManyToOne
-    @JoinColumn(name = "subject_id")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subject_id", nullable = false)
     private Subject subject;
 
-    @Column(name = "academic_year")
+    @Column(name = "academic_year", nullable = false)
     private String academicYear;
 
-    @Column(name = "form")
+    @Column(name = "form", nullable = false)
     private String form;
 
+    @Column(name = "prev_results", length = 2000)
+    private String prevResults;
+
+    @Column(name = "prev_school")
+    private String prevSchool;
 }
