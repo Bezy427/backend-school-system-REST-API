@@ -301,18 +301,36 @@ public class UserController {
                 .toList();
     }
 
+
     @PostMapping("/attendances")
     public ResponseEntity<AttendanceDto> createAttendance(
-            @RequestBody RegisterAttendanceRequest request
-    ){
+            @Valid @RequestBody RegisterAttendanceRequest request
+    ) {
+        Student student = studentRepository.findById(request.getStudentId())
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND,
+                        "Student not found"
+                ));
+
+        Subject subject = subjectRepository.findById(request.getSubjectId())
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND,
+                        "Subject not found"
+                ));
+
         Attendance attendance = new Attendance();
+
+        attendance.setStudent(student);
+        attendance.setSubject(subject);
         attendance.setDate(request.getDate());
-        attendance.setId(request.getId());
-        attendance.setStudent(request.getStudentId());
-        attendance.setSubject(request.getSubjectId());
-        attendanceRepository.save(attendance);
-        return ResponseEntity.ok().build();
+        attendance.setStatus(request.getStatus().trim().toUpperCase());
+        attendance.setAcademicYear(request.getAcademicYear().trim());
+
+        Attendance saved = attendanceRepository.save(attendance);
+
+        return ResponseEntity.ok(attendanceMapper.toDto(saved));
     }
+
 
     @PostMapping("/departments")
     public ResponseEntity<?> createDepartment(

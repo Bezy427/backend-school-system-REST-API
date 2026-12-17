@@ -8,10 +8,10 @@ import lombok.Data;
 @Data
 public class UpdateResultRequest {
 
-    @NotBlank
+    @NotBlank(message = "Marks are required.")
     private String marks;
 
-    @NotBlank
+    @NotBlank(message = "Grade is required.")
     private String grade;
 
     private Status status;
