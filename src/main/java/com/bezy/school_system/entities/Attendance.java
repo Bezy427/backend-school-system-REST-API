@@ -1,3 +1,4 @@
+
 package com.bezy.school_system.entities;
 
 import jakarta.persistence.*;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "attendances")
 public class Attendance {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -30,54 +32,41 @@ public class Attendance {
     @Column(name = "status")
     private String status;
 
-    public Attendance(Long id, Student student, Subject subject, LocalDate date, String status) {
-        this.id = id;
-        this.student = student;
-        this.subject = subject;
-        this.date = date;
-        this.status = status;
-    }
+    @Column(name = "academic_year", length = 20)
+    private String academicYear;
 
     public Attendance() {
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
+    // Preserve the original constructor
+    public Attendance(
+            Long id,
+            Student student,
+            Subject subject,
+            LocalDate date,
+            String status
+    ) {
         this.id = id;
-    }
-
-    public Student getStudent() {
-        return student;
-    }
-
-    public void setStudent(Student student) {
         this.student = student;
-    }
-
-    public Subject getSubject() {
-        return subject;
-    }
-
-    public void setSubject(Subject subject) {
         this.subject = subject;
-    }
-
-    public LocalDate getDate() {
-        return date;
-    }
-
-    public void setDate(LocalDate date) {
         this.date = date;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
         this.status = status;
+    }
+
+    // Constructor including academic year
+    public Attendance(
+            Long id,
+            Student student,
+            Subject subject,
+            LocalDate date,
+            String status,
+            String academicYear
+    ) {
+        this.id = id;
+        this.student = student;
+        this.subject = subject;
+        this.date = date;
+        this.status = status;
+        this.academicYear = academicYear;
     }
 }

@@ -1,44 +1,121 @@
+
 package com.bezy.school_system.controllers;
 
 import com.bezy.school_system.dtos.AttendanceDto;
-import com.bezy.school_system.entities.Attendance;
-import com.bezy.school_system.mappers.AttendanceMapper;
-import com.bezy.school_system.repositories.AttendanceRepository;
+import com.bezy.school_system.dtos.AttendanceSummaryDto;
+import com.bezy.school_system.dtos.RegisterAttendanceRequest;
+import com.bezy.school_system.services.AttendanceService;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-import static org.springframework.util.ClassUtils.isPresent;
-
 @RestController
-@RequestMapping("/attendances")
+@RequestMapping("/attendance")
 public class AttendanceController {
-    private final AttendanceRepository attendanceRepository;
-    private final AttendanceMapper attendanceMapper;
 
-    public AttendanceController(AttendanceRepository attendanceRepository, AttendanceMapper attendanceMapper) {
-        this.attendanceRepository = attendanceRepository;
-        this.attendanceMapper = attendanceMapper;
+    private final AttendanceService attendanceService;
+
+    public AttendanceController(AttendanceService attendanceService) {
+        this.attendanceService = attendanceService;
     }
 
-    @GetMapping
-    public Iterable<AttendanceDto> getAllAttendance(Attendance attendance){
-        return attendanceRepository.findAll()
-                .stream()
-                .map(attendanceMapper::toDto)
-                .toList();
+    // TEACHER: Mark attendance
+    @PostMapping("/teacher")
+    public ResponseEntity<AttendanceDto> markAttendance(
+            Authentication authentication,
+            @Valid @RequestBody RegisterAttendanceRequest request
+    ) {
+        Long userId = Long.valueOf(authentication.getPrincipal().toString());
+
+        AttendanceDto attendance =
+                attendanceService.markAttendance(userId, request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(attendance);
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<AttendanceDto> getAttendance(
-            @PathVariable Long id
-    ){
-        var student = attendanceRepository.findById(id).orElse(null);
-        if(student == null){
-            return ResponseEntity.notFound().build();
-        }
+    // TEACHER: Update attendance
+    @PutMapping("/teacher/{attendanceId}")
+    public ResponseEntity<AttendanceDto> updateAttendance(
+            Authentication authentication,
+            @PathVariable Long attendanceId,
+            @Valid @RequestBody RegisterAttendanceRequest request
+    ) {
+        Long userId = Long.valueOf(authentication.getPrincipal().toString());
 
-        return ResponseEntity.ok(attendanceMapper.toDto(student));
+        AttendanceDto attendance =
+                attendanceService.updateAttendance(
+                        userId,
+                        attendanceId,
+                        request
+                );
+
+        return ResponseEntity.ok(attendance);
     }
+
+    // TEACHER: View attendance for a subject and academic year
+    @GetMapping("/teacher/subject/{subjectId}")
+    public ResponseEntity<List<AttendanceDto>> getSubjectAttendance(
+            Authentication authentication,
+            @PathVariable Long subjectId,
+            @RequestParam String academicYear
+    ) {
+        Long userId = Long.valueOf(authentication.getPrincipal().toString());
+
+        return ResponseEntity.ok(
+                attendanceService.getSubjectAttendance(
+                        userId,
+                        subjectId,
+                        academicYear
+                )
+        );
+    }
+
+    // STUDENT: View personal attendance
+    @GetMapping("/student/my-attendance")
+    public ResponseEntity<List<AttendanceDto>> getMyAttendance(
+            Authentication authentication
+    ) {
+        Long userId = Long.valueOf(authentication.getPrincipal().toString());
+
+        return ResponseEntity.ok(
+                attendanceService.getStudentAttendance(userId)
+        );
+    }
+
+    // TEACHER: View attendance summary for a subject
+    @GetMapping("/teacher/subject/{subjectId}/summary")
+    public ResponseEntity<List<AttendanceSummaryDto>> getSubjectAttendanceSummary(
+            Authentication authentication,
+            @PathVariable Long subjectId,
+            @RequestParam String academicYear
+    ) {
+        Long userId = Long.valueOf(authentication.getPrincipal().toString());
+
+        return ResponseEntity.ok(
+                attendanceService.getSubjectAttendanceSummary(
+                        userId,
+                        subjectId,
+                        academicYear
+                )
+        );
+    }
+
+    // STUDENT: View attendance summary by subject and academic year
+    @GetMapping("/student/my-attendance/summary")
+    public ResponseEntity<List<AttendanceSummaryDto>> getMyAttendanceSummary(
+            Authentication authentication
+    ) {
+        Long userId = Long.valueOf(authentication.getPrincipal().toString());
+
+        return ResponseEntity.ok(
+                attendanceService.getStudentAttendanceSummary(userId)
+        );
+    }
+
 }
