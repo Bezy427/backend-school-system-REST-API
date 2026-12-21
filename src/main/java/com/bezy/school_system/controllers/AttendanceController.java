@@ -2,6 +2,7 @@
 package com.bezy.school_system.controllers;
 
 import com.bezy.school_system.dtos.AttendanceDto;
+import com.bezy.school_system.dtos.AttendanceStudentDto;
 import com.bezy.school_system.dtos.AttendanceSummaryDto;
 import com.bezy.school_system.dtos.RegisterAttendanceRequest;
 import com.bezy.school_system.services.AttendanceService;
@@ -115,6 +116,25 @@ public class AttendanceController {
 
         return ResponseEntity.ok(
                 attendanceService.getStudentAttendanceSummary(userId)
+        );
+    }
+
+    @GetMapping("/teacher/subject/{subjectId}/students")
+    public ResponseEntity<List<AttendanceStudentDto>> getEnrolledStudents(
+            Authentication authentication,
+            @PathVariable Long subjectId,
+            @RequestParam String academicYear
+    ) {
+        Long userId = Long.valueOf(
+                authentication.getPrincipal().toString()
+        );
+
+        return ResponseEntity.ok(
+                attendanceService.getEnrolledStudents(
+                        userId,
+                        subjectId,
+                        academicYear
+                )
         );
     }
 

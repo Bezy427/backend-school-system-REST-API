@@ -2,6 +2,7 @@
 package com.bezy.school_system.services;
 
 import com.bezy.school_system.dtos.AttendanceDto;
+import com.bezy.school_system.dtos.AttendanceStudentDto;
 import com.bezy.school_system.dtos.AttendanceSummaryDto;
 import com.bezy.school_system.dtos.RegisterAttendanceRequest;
 import com.bezy.school_system.entities.Attendance;
@@ -19,7 +20,12 @@ import com.bezy.school_system.repositories.TeacherRepository;
 import jakarta.transaction.Transactional;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
@@ -34,9 +40,9 @@ public class AttendanceService {
     private final TeacherRepository teacherRepository;
     private final LectureRepository lectureRepository;
     private final AttendanceMapper attendanceMapper;
-
     private static final Set<String> ALLOWED_STATUSES =
             Set.of("PRESENT", "ABSENT", "LATE", "EXCUSED");
+
 
     public AttendanceService(
             AttendanceRepository attendanceRepository,
@@ -46,7 +52,7 @@ public class AttendanceService {
             TeacherRepository teacherRepository,
             LectureRepository lectureRepository,
             AttendanceMapper attendanceMapper
-    ) {
+            ) {
         this.attendanceRepository = attendanceRepository;
         this.studentRepository = studentRepository;
         this.subjectRepository = subjectRepository;
@@ -127,8 +133,8 @@ public class AttendanceService {
         if (!attendance.getStudent().getId().equals(request.getStudentId())
                 || !attendance.getSubject().getId().equals(request.getSubjectId())
                 || !Objects.equals(
-                        attendance.getAcademicYear(),
-                        request.getAcademicYear().trim())) {
+                attendance.getAcademicYear(),
+                request.getAcademicYear().trim())) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -384,4 +390,37 @@ public class AttendanceService {
         );
     }
 
+    // TEACHER: Get students enrolled in a subject for an academic year
+    public List<AttendanceStudentDto> getEnrolledStudents(
+            Long userId,
+            Long subjectId,
+            String academicYear
+    ) {
+        verifyTeacher(userId);
+
+        Subject subject = getSubject(subjectId);
+
+        verifyTeacherSubject(userId, subject);
+
+        if (academicYear == null || !academicYear.trim().matches("\\d{4}")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A valid four-digit academic year is required"
+            );
+        }
+
+        return enrollmentRepository
+                .findDistinctStudentsBySubjectIdAndAcademicYear(
+                        subjectId,
+                        academicYear.trim()
+                )
+                .stream()
+                .map(student -> new AttendanceStudentDto(
+                        student.getId(),
+                        student.getFirstName() + " " + student.getLastName(),
+                        student.getRegistrationNumber()
+                ))
+                .toList();
+    }
 }
+
