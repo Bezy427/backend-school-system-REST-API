@@ -12,6 +12,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -32,6 +33,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final UserDetailsService userDetailsService;
@@ -119,9 +121,11 @@ public class SecurityConfig {
 
                         // Principal-only API
                         .requestMatchers("/api/**").hasRole("PRINCIPAL")
-
+                        .requestMatchers("/fee-structures/**").hasRole("PRINCIPAL")
+                        .requestMatchers("/invoices/**").hasRole("PRINCIPAL")
                         // Student-only endpoints
                         .requestMatchers("/students/**").hasRole("STUDENT")
+                        .requestMatchers("/invoices/my-invoices").hasRole("STUDENT")
 
                         // Student can access only their own enrollment endpoint
                         .requestMatchers(
