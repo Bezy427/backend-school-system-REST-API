@@ -120,12 +120,23 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/principal").permitAll()
 
                         // Principal-only API
-                        .requestMatchers("/api/**").hasRole("PRINCIPAL")
-                        .requestMatchers("/fee-structures/**").hasRole("PRINCIPAL")
-                        .requestMatchers("/invoices/**").hasRole("PRINCIPAL")
+                                // Principal-only financial APIs
+                                .requestMatchers("/api/**").hasRole("PRINCIPAL")
+                                .requestMatchers("/fee-structures/**").hasRole("PRINCIPAL")
+
+// Student invoice access must come before principal invoice access
+                                .requestMatchers("/invoices/my-invoices").hasRole("STUDENT")
+                                .requestMatchers("/invoices/**").hasRole("PRINCIPAL")
+
+// Payment access
+                                .requestMatchers("/payments/my-payments").hasRole("STUDENT")
+                                .requestMatchers("/payments/**").hasRole("PRINCIPAL")
+
+// Receipt access (we will implement these endpoints)
+                                .requestMatchers("/receipts/my-receipts").hasRole("STUDENT")
+                                .requestMatchers("/receipts/**").hasRole("PRINCIPAL")
                         // Student-only endpoints
                         .requestMatchers("/students/**").hasRole("STUDENT")
-                        .requestMatchers("/invoices/my-invoices").hasRole("STUDENT")
 
                         // Student can access only their own enrollment endpoint
                         .requestMatchers(
@@ -140,6 +151,7 @@ public class SecurityConfig {
                                 "/enrollments",
                                 "/enrollments/**"
                         ).hasRole("PRINCIPAL")
+
 
                         .requestMatchers("/teachers/**")
                         .hasAnyRole("TEACHER", "PRINCIPAL")
