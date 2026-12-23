@@ -55,7 +55,12 @@ public class ReceiptService {
         receipt.setPreviousBalance(previousBalance);
         receipt.setRemainingBalance(remainingBalance);
 
-        return toDto(receiptRepository.save(receipt));
+        Receipt savedReceipt = receiptRepository.save(receipt);
+
+// Keep the bidirectional relationship synchronized
+        payment.setReceipt(savedReceipt);
+
+        return toDto(savedReceipt);
     }
 
     public ReceiptDto getReceiptById(Long id) {
