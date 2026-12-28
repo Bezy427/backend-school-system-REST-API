@@ -1,67 +1,28 @@
+
 package com.bezy.school_system.dtos;
 
+import com.bezy.school_system.entities.EventCategory;
+import com.bezy.school_system.entities.EventStatus;
 import lombok.Data;
 
-import java.time.LocalTime;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Data
 public class UpdateEventRequest {
+
     private String title;
-    private LocalTime startTime;
-    private LocalTime endTime;
-    private String comments;
-    private LocalDate date;
 
-    public UpdateEventRequest(String title,
-                              LocalTime startTime,
-                              LocalTime endTime,
-                              String comments,
-                              LocalDate date) {
-        this.title = title;
-        this.startTime = startTime;
-        this.endTime = endTime;
-        this.comments = comments;
-        this.date = date;
-    }
+    private String description;
 
-    public String getTitle() {
-        return title;
-    }
+    private EventCategory category;
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
+    private LocalDateTime startDateTime;
 
-    public LocalTime getStartTime() {
-        return startTime;
-    }
+    private LocalDateTime endDateTime;
 
-    public void setStartTime(LocalTime startTime) {
-        this.startTime = startTime;
-    }
+    private String venue;
 
-    public LocalTime getEndTime() {
-        return endTime;
-    }
+    private String organizer;
 
-    public void setEndTime(LocalTime endTime) {
-        this.endTime = endTime;
-    }
-
-    public String getComments() {
-        return comments;
-    }
-
-    public void setComments(String comments) {
-        this.comments = comments;
-    }
-
-    public LocalDate getDate() {
-        return date;
-    }
-
-    public void setDate(LocalDate date) {
-        this.date = date;
-    }
+    private EventStatus status;
 }
