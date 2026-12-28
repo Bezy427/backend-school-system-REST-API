@@ -1,34 +1,36 @@
+
 package com.bezy.school_system.dtos;
 
-import jakarta.persistence.Id;
+import com.bezy.school_system.entities.EventCategory;
+import com.bezy.school_system.entities.EventStatus;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
-import java.time.LocalTime;
-import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 
 @Data
+@NoArgsConstructor
 public class RegisterEventRequest {
-    private Long id;
-    private String comments;
+
+    @NotBlank
     private String title;
-    private LocalDate date;
-    private LocalTime startTime;
-    private LocalTime endTime;
 
-    public RegisterEventRequest(Long id,
-                                String comments,
-                                String title,
-                                LocalDate date,
-                                LocalTime startTime,
-                                LocalTime endTime
-    ) {
-        this.id = id;
-        this.comments = comments;
-        this.title = title;
-        this.date = date;
-        this.startTime = startTime;
-        this.endTime = endTime;
-    }
+    private String description;
 
+    @NotNull
+    private EventCategory category;
+
+    @NotNull
+    private LocalDateTime startDateTime;
+
+    @NotNull
+    private LocalDateTime endDateTime;
+
+    private String venue;
+
+    private String organizer;
+
+    private EventStatus status;
 }
