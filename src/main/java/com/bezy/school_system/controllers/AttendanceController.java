@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -135,6 +136,37 @@ public class AttendanceController {
                         subjectId,
                         academicYear
                 )
+        );
+    }
+
+
+    // PRINCIPAL: View all school attendance
+    @GetMapping("/admin/all")
+    public ResponseEntity<List<AttendanceDto>> getAllAttendance() {
+        return ResponseEntity.ok(
+                attendanceService.getAllAttendance()
+        );
+    }
+
+    // PRINCIPAL: View attendance by academic year
+    @GetMapping("/admin/year")
+    public ResponseEntity<List<AttendanceDto>> getAttendanceByAcademicYear(
+            @RequestParam String academicYear
+    ) {
+        return ResponseEntity.ok(
+                attendanceService.getAttendanceByAcademicYear(
+                        academicYear
+                )
+        );
+    }
+
+    // PRINCIPAL: View attendance by date
+    @GetMapping("/admin/date")
+    public ResponseEntity<List<AttendanceDto>> getAttendanceByDate(
+            @RequestParam LocalDate date
+    ) {
+        return ResponseEntity.ok(
+                attendanceService.getAttendanceByDate(date)
         );
     }
 
