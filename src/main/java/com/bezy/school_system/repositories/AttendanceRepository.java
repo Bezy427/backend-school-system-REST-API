@@ -10,6 +10,19 @@ import java.util.Optional;
 
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
+    // PRINCIPAL: All school attendance records
+    List<Attendance> findAllByOrderByDateDesc();
+
+    // PRINCIPAL: Attendance for an academic year
+    List<Attendance> findByAcademicYearOrderByDateDesc(
+            String academicYear
+    );
+
+    // PRINCIPAL: Attendance for a particular date
+    List<Attendance> findByDateOrderByDateDesc(
+            LocalDate date
+    );
+
     // All attendance records for a student
     List<Attendance> findByStudent_IdOrderByDateDesc(Long studentId);
 
@@ -38,7 +51,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             String academicYear
     );
 
-    // Check whether attendance already exists for this student, subject and date
+    // Check whether attendance already exists
     boolean existsByStudent_IdAndSubject_IdAndDateAndAcademicYear(
             Long studentId,
             Long subjectId,
@@ -54,7 +67,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             String academicYear
     );
 
-    // Attendance records for a specific subject, date and academic year
+    // Attendance for a specific subject, date and academic year
     List<Attendance> findBySubject_IdAndDateAndAcademicYear(
             Long subjectId,
             LocalDate date,
