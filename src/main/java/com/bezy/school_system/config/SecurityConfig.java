@@ -145,6 +145,9 @@ public class SecurityConfig {
                         ).hasRole("STUDENT")
                         .requestMatchers("/results/student/**").hasRole("STUDENT")
                         .requestMatchers("/attendance/student/**").hasRole("STUDENT")
+                        .requestMatchers("/attendance/admin/**").hasRole("PRINCIPAL")
+                        .requestMatchers(HttpMethod.GET, "/announcements").hasAnyRole("PRINCIPAL", "TEACHER", "STUDENT")
+                        .requestMatchers("/announcements/**").hasRole("PRINCIPAL")
 
                         // All enrollment administration is principal-only
                         .requestMatchers(
