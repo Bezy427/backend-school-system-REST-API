@@ -1,82 +1,151 @@
+
 package com.bezy.school_system.services;
 
 import com.bezy.school_system.dtos.EventDto;
 import com.bezy.school_system.dtos.RegisterEventRequest;
 import com.bezy.school_system.dtos.UpdateEventRequest;
 import com.bezy.school_system.entities.Event;
-import com.bezy.school_system.mappers.AssignmentMapper;
+import com.bezy.school_system.entities.EventStatus;
 import com.bezy.school_system.mappers.EventMapper;
 import com.bezy.school_system.repositories.EventRepository;
-import org.antlr.v4.runtime.misc.LogManager;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 @Service
+@Transactional
 public class EventService {
-    private EventRepository eventRepository;
-    private EventMapper eventMapper;
 
-    public EventService(EventRepository eventRepository, EventMapper eventMapper) {
+    private final EventRepository eventRepository;
+    private final EventMapper eventMapper;
+
+    public EventService(
+            EventRepository eventRepository,
+            EventMapper eventMapper
+    ) {
         this.eventRepository = eventRepository;
         this.eventMapper = eventMapper;
     }
 
-    public Event createEvent(
-            @RequestBody RegisterEventRequest request
-    ){
+    public EventDto createEvent(RegisterEventRequest request) {
+
+        validateEventDates(
+                request.getStartDateTime(),
+                request.getEndDateTime()
+        );
+
         Event event = new Event();
-        event.setComments(request.getComments());
+
         event.setTitle(request.getTitle());
-        event.setDate(request.getDate());
-        event.setEndTime(request.getEndTime());
-        event.setStartTime(request.getStartTime());
-        event.setId(request.getId());
-        eventRepository.save(event);
-        return event;
+        event.setDescription(request.getDescription());
+        event.setCategory(request.getCategory());
+        event.setStartDateTime(request.getStartDateTime());
+        event.setEndDateTime(request.getEndDateTime());
+        event.setVenue(request.getVenue());
+        event.setOrganizer(request.getOrganizer());
+
+        event.setStatus(
+                request.getStatus() != null
+                        ? request.getStatus()
+                        : EventStatus.DRAFT
+        );
+
+        Event savedEvent = eventRepository.save(event);
+
+        return eventMapper.toDto(savedEvent);
     }
 
-    public ResponseEntity<?> updateEvent(
-            @PathVariable Long id,
-            @RequestBody UpdateEventRequest request
-    ){
-        var event = eventRepository.findById(id).orElse(null);
-        if(event == null){
-            return ResponseEntity.notFound().build();
-        }
+    public EventDto updateEvent(
+            Long id,
+            UpdateEventRequest request
+    ) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Event not found"
+                        )
+                );
 
         eventMapper.update(request, event);
-        eventRepository.save(event);
-        return ResponseEntity.ok().build();
+
+        validateEventDates(
+                event.getStartDateTime(),
+                event.getEndDateTime()
+        );
+
+        Event updatedEvent = eventRepository.save(event);
+
+        return eventMapper.toDto(updatedEvent);
     }
 
-    public Iterable<?> getAllEvents(){
-        return eventRepository.findAll()
+    @Transactional(readOnly = true)
+    public List<EventDto> getAllEvents() {
+
+        return eventRepository.findAllByOrderByStartDateTimeAsc()
                 .stream()
-                .map(event -> eventMapper.toDto(event))
+                .map(eventMapper::toDto)
                 .toList();
     }
 
-    public ResponseEntity<?> getEventById(
-            @PathVariable Long id
-    ) {
-        var event = eventRepository.findById(id).orElse(null);
-        if(event == null){
-            return ResponseEntity.notFound().build();
-        }
-        return  ResponseEntity.ok(eventMapper.toDto(event));
+    @Transactional(readOnly = true)
+    public List<EventDto> getPublishedEvents() {
+
+        return eventRepository
+                .findByStatusOrderByStartDateTimeAsc(
+                        EventStatus.PUBLISHED
+                )
+                .stream()
+                .map(eventMapper::toDto)
+                .toList();
     }
 
-    public ResponseEntity<?> deleteEventById(
-            @PathVariable Long id
-    ){
-        var event = eventRepository.findById(id).orElse(null);
-        if(event == null){
-            return ResponseEntity.notFound().build();
-        }
+    @Transactional(readOnly = true)
+    public EventDto getEventById(Long id) {
+
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Event not found"
+                        )
+                );
+
+        return eventMapper.toDto(event);
+    }
+
+    public void deleteEventById(Long id) {
+
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Event not found"
+                        )
+                );
 
         eventRepository.delete(event);
-        return ResponseEntity.ok().build();
+    }
+
+    private void validateEventDates(
+            java.time.LocalDateTime startDateTime,
+            java.time.LocalDateTime endDateTime
+    ) {
+        if (startDateTime == null || endDateTime == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Event start and end date/time are required"
+            );
+        }
+
+        if (!endDateTime.isAfter(startDateTime)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Event end date/time must be after its start date/time"
+            );
+        }
     }
 }
