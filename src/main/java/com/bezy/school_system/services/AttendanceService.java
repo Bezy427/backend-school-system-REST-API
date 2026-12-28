@@ -422,5 +422,54 @@ public class AttendanceService {
                 ))
                 .toList();
     }
+
+    // PRINCIPAL: View all school attendance records
+    public List<AttendanceDto> getAllAttendance() {
+        return attendanceRepository
+                .findAllByOrderByDateDesc()
+                .stream()
+                .map(attendanceMapper::toDto)
+                .toList();
+    }
+
+    // PRINCIPAL: View attendance by academic year
+    public List<AttendanceDto> getAttendanceByAcademicYear(
+            String academicYear
+    ) {
+        if (academicYear == null
+                || !academicYear.trim().matches("\\d{4}")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A valid four-digit academic year is required"
+            );
+        }
+
+        return attendanceRepository
+                .findByAcademicYearOrderByDateDesc(
+                        academicYear.trim()
+                )
+                .stream()
+                .map(attendanceMapper::toDto)
+                .toList();
+    }
+
+    // PRINCIPAL: View attendance by date
+    public List<AttendanceDto> getAttendanceByDate(
+            java.time.LocalDate date
+    ) {
+        if (date == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A valid attendance date is required"
+            );
+        }
+
+        return attendanceRepository
+                .findByDateOrderByDateDesc(date)
+                .stream()
+                .map(attendanceMapper::toDto)
+                .toList();
+    }
+
 }
 
