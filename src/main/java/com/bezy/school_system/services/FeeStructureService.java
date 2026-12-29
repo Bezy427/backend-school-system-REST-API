@@ -26,13 +26,16 @@ public class FeeStructureService {
 
     private final FeeStructureRepository feeStructureRepository;
     private final FeeItemRepository feeItemRepository;
+    private final ActivityLogService activityLogService;
 
     public FeeStructureService(
             FeeStructureRepository feeStructureRepository,
-            FeeItemRepository feeItemRepository
+            FeeItemRepository feeItemRepository,
+            ActivityLogService activityLogService
     ) {
         this.feeStructureRepository = feeStructureRepository;
         this.feeItemRepository = feeItemRepository;
+        this.activityLogService = activityLogService;
     }
 
     public FeeStructureDto createFeeStructure(
@@ -65,7 +68,22 @@ public class FeeStructureService {
 
         addFeeItems(structure, request.getFeeItems());
 
-        return toDto(feeStructureRepository.save(structure));
+        FeeStructure savedStructure =
+                feeStructureRepository.save(structure);
+
+        activityLogService.logActivity(
+                "CREATE",
+                "FEE_STRUCTURE",
+                savedStructure.getId(),
+                "Created fee structure for "
+                        + savedStructure.getGrade()
+                        + ", academic year "
+                        + savedStructure.getAcademicYear()
+                        + ", term "
+                        + savedStructure.getTerm()
+        );
+
+        return toDto(savedStructure);
     }
 
     public FeeStructureDto updateFeeStructure(
@@ -108,7 +126,22 @@ public class FeeStructureService {
 
         addFeeItems(structure, request.getFeeItems());
 
-        return toDto(feeStructureRepository.save(structure));
+        FeeStructure updatedStructure =
+                feeStructureRepository.save(structure);
+
+        activityLogService.logActivity(
+                "UPDATE",
+                "FEE_STRUCTURE",
+                updatedStructure.getId(),
+                "Updated fee structure for "
+                        + updatedStructure.getGrade()
+                        + ", academic year "
+                        + updatedStructure.getAcademicYear()
+                        + ", term "
+                        + updatedStructure.getTerm()
+        );
+
+        return toDto(updatedStructure);
     }
 
     public FeeStructureDto getFeeStructure(Long id) {
@@ -150,6 +183,18 @@ public class FeeStructureService {
 
         FeeStructure structure = findStructure(id);
 
+        activityLogService.logActivity(
+                "DELETE",
+                "FEE_STRUCTURE",
+                structure.getId(),
+                "Deleted fee structure for "
+                        + structure.getGrade()
+                        + ", academic year "
+                        + structure.getAcademicYear()
+                        + ", term "
+                        + structure.getTerm()
+        );
+
         feeStructureRepository.delete(structure);
     }
 
@@ -162,7 +207,21 @@ public class FeeStructureService {
 
         structure.setActive(active);
 
-        return toDto(feeStructureRepository.save(structure));
+        FeeStructure updatedStructure =
+                feeStructureRepository.save(structure);
+
+        activityLogService.logActivity(
+                "UPDATE",
+                "FEE_STRUCTURE",
+                updatedStructure.getId(),
+                (active ? "Activated" : "Deactivated")
+                        + " fee structure for "
+                        + updatedStructure.getGrade()
+                        + ", academic year "
+                        + updatedStructure.getAcademicYear()
+        );
+
+        return toDto(updatedStructure);
     }
 
     private void addFeeItems(
