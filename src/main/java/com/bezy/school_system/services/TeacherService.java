@@ -28,19 +28,22 @@ public class TeacherService {
     private final TeacherMapper teacherMapper;
     private final TeacherRepository teacherRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ActivityLogService activityLogService;
 
     public TeacherService(
             UserRepository userRepository,
             TeacherMapper teacherMapper,
             TeacherRepository teacherRepository,
             PasswordEncoder passwordEncoder,
-            DepartmentRepository departmentRepository
+            DepartmentRepository departmentRepository,
+            ActivityLogService activityLogService
     ) {
         this.userRepository = userRepository;
         this.teacherMapper = teacherMapper;
         this.teacherRepository = teacherRepository;
         this.passwordEncoder = passwordEncoder;
         this.departmentRepository = departmentRepository;
+        this.activityLogService = activityLogService;
     }
 
     @Transactional
@@ -68,7 +71,6 @@ public class TeacherService {
         teacher.setLastName(request.getLastName());
         teacher.setEmail(request.getEmail());
 
-        // Keep the legacy teacher password field encoded as well.
         teacher.setPassword(encodedPassword);
 
         teacher.setPhoneNumber(request.getPhoneNumber());
@@ -88,6 +90,15 @@ public class TeacherService {
         userRepository.save(user);
         departmentRepository.save(department);
 
+        activityLogService.logActivity(
+                "CREATE",
+                "TEACHER",
+                teacher.getId(),
+                "Registered teacher: "
+                        + teacher.getFirstName() + " "
+                        + teacher.getLastName()
+        );
+
         return teacherMapper.toDto(teacher);
     }
 
@@ -102,10 +113,8 @@ public class TeacherService {
             return ResponseEntity.notFound().build();
         }
 
-        // Update ordinary teacher fields.
         teacherMapper.update(request, teacher);
 
-        // Keep the linked login account synchronized.
         User user = teacher.getUser();
 
         if (user != null) {
@@ -136,7 +145,6 @@ public class TeacherService {
             }
         }
 
-        // Change department only when a department ID was supplied.
         if (request.getDepartmentId() != null) {
 
             Department newDepartment = departmentRepository
@@ -174,6 +182,15 @@ public class TeacherService {
 
         teacherRepository.save(teacher);
 
+        activityLogService.logActivity(
+                "UPDATE",
+                "TEACHER",
+                teacher.getId(),
+                "Updated teacher profile: "
+                        + teacher.getFirstName() + " "
+                        + teacher.getLastName()
+        );
+
         return ResponseEntity.ok(teacherMapper.toDto(teacher));
     }
 
@@ -205,6 +222,15 @@ public class TeacherService {
         if (teacher == null) {
             return ResponseEntity.notFound().build();
         }
+
+        activityLogService.logActivity(
+                "DELETE",
+                "TEACHER",
+                teacher.getId(),
+                "Deleted teacher: "
+                        + teacher.getFirstName() + " "
+                        + teacher.getLastName()
+        );
 
         Department department = teacher.getDepartment();
 
