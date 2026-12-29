@@ -26,17 +26,20 @@ public class EnrollmentService {
     private final StudentRepository studentRepository;
     private final SubjectRepository subjectRepository;
     private final EnrollmentMapper enrollmentMapper;
+    private final ActivityLogService activityLogService;
 
     public EnrollmentService(
             EnrollmentRepository enrollmentRepository,
             StudentRepository studentRepository,
             SubjectRepository subjectRepository,
-            EnrollmentMapper enrollmentMapper
+            EnrollmentMapper enrollmentMapper,
+            ActivityLogService activityLogService
     ) {
         this.enrollmentRepository = enrollmentRepository;
         this.studentRepository = studentRepository;
         this.subjectRepository = subjectRepository;
         this.enrollmentMapper = enrollmentMapper;
+        this.activityLogService = activityLogService;
     }
 
     @Transactional(readOnly = true)
@@ -106,6 +109,18 @@ public class EnrollmentService {
         Enrollment savedEnrollment =
                 enrollmentRepository.save(enrollment);
 
+        activityLogService.logActivity(
+                "CREATE",
+                "ENROLLMENT",
+                savedEnrollment.getId(),
+                "Created enrollment for "
+                        + getStudentName(student)
+                        + " in "
+                        + subject.getSubjectName()
+                        + " for academic year "
+                        + savedEnrollment.getAcademicYear()
+        );
+
         return enrollmentMapper.toDto(savedEnrollment);
     }
 
@@ -145,6 +160,18 @@ public class EnrollmentService {
         Enrollment updatedEnrollment =
                 enrollmentRepository.save(enrollment);
 
+        activityLogService.logActivity(
+                "UPDATE",
+                "ENROLLMENT",
+                updatedEnrollment.getId(),
+                "Updated enrollment for "
+                        + getStudentName(student)
+                        + " in "
+                        + subject.getSubjectName()
+                        + " for academic year "
+                        + updatedEnrollment.getAcademicYear()
+        );
+
         return enrollmentMapper.toDto(updatedEnrollment);
     }
 
@@ -157,7 +184,31 @@ public class EnrollmentService {
                         "Enrollment not found."
                 ));
 
+        activityLogService.logActivity(
+                "DELETE",
+                "ENROLLMENT",
+                enrollment.getId(),
+                "Deleted enrollment for "
+                        + getStudentName(enrollment.getStudent())
+                        + " in "
+                        + enrollment.getSubject().getSubjectName()
+                        + " for academic year "
+                        + enrollment.getAcademicYear()
+        );
+
         enrollmentRepository.delete(enrollment);
+    }
+
+    private String getStudentName(Student student) {
+        String firstName = student.getFirstName() != null
+                ? student.getFirstName()
+                : "";
+
+        String lastName = student.getLastName() != null
+                ? student.getLastName()
+                : "";
+
+        return (firstName + " " + lastName).trim();
     }
 
     private Student findStudent(Long studentId) {
