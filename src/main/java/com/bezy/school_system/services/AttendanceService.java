@@ -40,6 +40,7 @@ public class AttendanceService {
     private final TeacherRepository teacherRepository;
     private final LectureRepository lectureRepository;
     private final AttendanceMapper attendanceMapper;
+    private final ActivityLogService activityLogService;
     private static final Set<String> ALLOWED_STATUSES =
             Set.of("PRESENT", "ABSENT", "LATE", "EXCUSED");
 
@@ -51,8 +52,8 @@ public class AttendanceService {
             EnrollmentRepository enrollmentRepository,
             TeacherRepository teacherRepository,
             LectureRepository lectureRepository,
-            AttendanceMapper attendanceMapper
-            ) {
+            AttendanceMapper attendanceMapper, ActivityLogService activityLogService
+    ) {
         this.attendanceRepository = attendanceRepository;
         this.studentRepository = studentRepository;
         this.subjectRepository = subjectRepository;
@@ -60,6 +61,7 @@ public class AttendanceService {
         this.teacherRepository = teacherRepository;
         this.lectureRepository = lectureRepository;
         this.attendanceMapper = attendanceMapper;
+        this.activityLogService = activityLogService;
     }
 
     @Transactional
@@ -109,6 +111,18 @@ public class AttendanceService {
 
         Attendance saved = attendanceRepository.save(attendance);
 
+        activityLogService.logActivity(
+                "CREATE",
+                "ATTENDANCE",
+                saved.getId(),
+                "Marked " + saved.getStatus()
+                        + " attendance for "
+                        + student.getFirstName() + " "
+                        + student.getLastName()
+                        + " in " + subject.getSubjectName()
+                        + " on " + saved.getDate()
+        );
+
         return attendanceMapper.toDto(saved);
     }
 
@@ -146,6 +160,18 @@ public class AttendanceService {
         attendance.setStatus(request.getStatus().toUpperCase().trim());
 
         Attendance updated = attendanceRepository.save(attendance);
+
+        activityLogService.logActivity(
+                "UPDATE",
+                "ATTENDANCE",
+                updated.getId(),
+                "Updated attendance to " + updated.getStatus()
+                        + " for "
+                        + updated.getStudent().getFirstName() + " "
+                        + updated.getStudent().getLastName()
+                        + " in " + updated.getSubject().getSubjectName()
+                        + " on " + updated.getDate()
+        );
 
         return attendanceMapper.toDto(updated);
     }
