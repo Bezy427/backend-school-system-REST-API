@@ -148,7 +148,7 @@ public class SecurityConfig {
                         .requestMatchers("/attendance/admin/**").hasRole("PRINCIPAL")
                         .requestMatchers(HttpMethod.GET, "/announcements").hasAnyRole("PRINCIPAL", "TEACHER", "STUDENT")
                         .requestMatchers("/announcements/**").hasRole("PRINCIPAL")
-
+                        .requestMatchers("/activity-logs/**").hasRole("PRINCIPAL")
                         // All enrollment administration is principal-only
                         .requestMatchers(
                                 "/enrollments",
