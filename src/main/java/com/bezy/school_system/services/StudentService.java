@@ -27,17 +27,20 @@ public class StudentService {
     private final StudentRepository studentRepository;
     private final StudentMapper studentMapper;
     private final PasswordEncoder passwordEncoder;
+    private final ActivityLogService activityLogService;
 
     public StudentService(
             UserRepository userRepository,
             StudentRepository studentRepository,
             StudentMapper studentMapper,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            ActivityLogService activityLogService
     ) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.studentMapper = studentMapper;
         this.passwordEncoder = passwordEncoder;
+        this.activityLogService = activityLogService;
     }
 
     @Transactional
@@ -71,7 +74,19 @@ public class StudentService {
         student.setUser(savedUser);
         savedUser.setStudent(student);
 
-        return studentRepository.save(student);
+        Student savedStudent = studentRepository.save(student);
+
+        activityLogService.logActivity(
+                "CREATE",
+                "STUDENT",
+                savedStudent.getId(),
+                "Registered student: "
+                        + savedStudent.getFirstName() + " "
+                        + savedStudent.getLastName()
+                        + " (" + savedStudent.getRegistrationNumber() + ")"
+        );
+
+        return savedStudent;
     }
 
     @Transactional
@@ -88,10 +103,8 @@ public class StudentService {
 
         User user = student.getUser();
 
-        // Update student profile fields.
         studentMapper.update(request, student);
 
-        // Synchronize authentication account details.
         if (request.getFirstName() != null) {
             user.setFirstName(request.getFirstName());
         }
@@ -108,7 +121,6 @@ public class StudentService {
             user.setUsername(request.getUsername());
         }
 
-        // Update password only when a new password is supplied.
         if (request.getPassword() != null
                 && !request.getPassword().isBlank()) {
 
@@ -119,6 +131,16 @@ public class StudentService {
 
         userRepository.save(user);
         studentRepository.save(student);
+
+        activityLogService.logActivity(
+                "UPDATE",
+                "STUDENT",
+                student.getId(),
+                "Updated student profile: "
+                        + student.getFirstName() + " "
+                        + student.getLastName()
+                        + " (" + student.getRegistrationNumber() + ")"
+        );
 
         return ResponseEntity.ok(studentMapper.toDto(student));
     }
@@ -143,8 +165,10 @@ public class StudentService {
                 .map(studentMapper::toDto)
                 .toList();
     }
+
     @Transactional
     public ResponseEntity<?> deactivateStudent(Long studentId) {
+
         Student student = studentRepository.findById(studentId)
                 .orElse(null);
 
@@ -167,6 +191,15 @@ public class StudentService {
         user.setAccountStatus(AccountStatus.INACTIVE);
         userRepository.save(user);
 
+        activityLogService.logActivity(
+                "DEACTIVATE",
+                "STUDENT",
+                student.getId(),
+                "Deactivated student account: "
+                        + student.getFirstName() + " "
+                        + student.getLastName()
+        );
+
         return ResponseEntity.ok(
                 "Student account deactivated successfully."
         );
@@ -174,6 +207,7 @@ public class StudentService {
 
     @Transactional
     public ResponseEntity<?> activateStudent(Long studentId) {
+
         Student student = studentRepository.findById(studentId)
                 .orElse(null);
 
@@ -196,10 +230,17 @@ public class StudentService {
         user.setAccountStatus(AccountStatus.ACTIVE);
         userRepository.save(user);
 
+        activityLogService.logActivity(
+                "ACTIVATE",
+                "STUDENT",
+                student.getId(),
+                "Activated student account: "
+                        + student.getFirstName() + " "
+                        + student.getLastName()
+        );
+
         return ResponseEntity.ok(
                 "Student account activated successfully."
         );
     }
 }
-
-
