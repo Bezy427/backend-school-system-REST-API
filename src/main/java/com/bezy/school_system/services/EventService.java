@@ -8,6 +8,7 @@ import com.bezy.school_system.entities.Event;
 import com.bezy.school_system.entities.EventStatus;
 import com.bezy.school_system.mappers.EventMapper;
 import com.bezy.school_system.repositories.EventRepository;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,13 +22,16 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final EventMapper eventMapper;
+    private final ActivityLogService activityLogService;
 
     public EventService(
             EventRepository eventRepository,
-            EventMapper eventMapper
+            EventMapper eventMapper,
+            ActivityLogService activityLogService
     ) {
         this.eventRepository = eventRepository;
         this.eventMapper = eventMapper;
+        this.activityLogService = activityLogService;
     }
 
     public EventDto createEvent(RegisterEventRequest request) {
@@ -55,6 +59,13 @@ public class EventService {
 
         Event savedEvent = eventRepository.save(event);
 
+        activityLogService.logActivity(
+                "CREATE",
+                "EVENT",
+                savedEvent.getId(),
+                "Created event: " + savedEvent.getTitle()
+        );
+
         return eventMapper.toDto(savedEvent);
     }
 
@@ -78,6 +89,13 @@ public class EventService {
         );
 
         Event updatedEvent = eventRepository.save(event);
+
+        activityLogService.logActivity(
+                "UPDATE",
+                "EVENT",
+                updatedEvent.getId(),
+                "Updated event: " + updatedEvent.getTitle()
+        );
 
         return eventMapper.toDto(updatedEvent);
     }
@@ -126,6 +144,13 @@ public class EventService {
                                 "Event not found"
                         )
                 );
+
+        activityLogService.logActivity(
+                "DELETE",
+                "EVENT",
+                event.getId(),
+                "Deleted event: " + event.getTitle()
+        );
 
         eventRepository.delete(event);
     }
