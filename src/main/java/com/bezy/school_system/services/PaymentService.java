@@ -24,14 +24,18 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final StudentInvoiceRepository invoiceRepository;
     private final ReceiptService receiptService;
+    private final ActivityLogService activityLogService;
 
     public PaymentService(
             PaymentRepository paymentRepository,
-            StudentInvoiceRepository invoiceRepository, ReceiptService receiptService
+            StudentInvoiceRepository invoiceRepository,
+            ReceiptService receiptService,
+            ActivityLogService activityLogService
     ) {
         this.paymentRepository = paymentRepository;
         this.invoiceRepository = invoiceRepository;
         this.receiptService = receiptService;
+        this.activityLogService = activityLogService;
     }
 
     public PaymentDto recordPayment(
@@ -122,6 +126,8 @@ public class PaymentService {
             );
         }
 
+        InvoiceStatus previousStatus = invoice.getStatus();
+
         Payment payment = new Payment();
         payment.setPaymentReference(reference);
         payment.setInvoice(invoice);
@@ -156,14 +162,37 @@ public class PaymentService {
 
         invoiceRepository.save(invoice);
 
-// Automatically generate a receipt for this payment
+        // Automatically generate a receipt for this payment.
         ReceiptDto receipt = receiptService.generateReceipt(
                 payment,
                 balance,
                 newBalance
         );
 
-// Include the receipt number in the payment response
+        // Record the completed payment in the activity log.
+        Student student = invoice.getStudent();
+
+        activityLogService.logActivity(
+                "CREATE",
+                "PAYMENT",
+                payment.getId(),
+                "Recorded payment "
+                        + payment.getPaymentReference()
+                        + " for invoice "
+                        + invoice.getInvoiceNumber()
+                        + " belonging to "
+                        + student.getFirstName()
+                        + " "
+                        + student.getLastName()
+                        + ". Payment method: "
+                        + payment.getPaymentMethod()
+                        + ". Invoice status changed from "
+                        + previousStatus
+                        + " to "
+                        + invoice.getStatus()
+        );
+
+        // Include the receipt number in the payment response.
         PaymentDto paymentDto = toPaymentDto(payment);
         paymentDto.setReceiptNumber(receipt.getReceiptNumber());
 

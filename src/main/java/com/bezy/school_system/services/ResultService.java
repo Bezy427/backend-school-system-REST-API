@@ -33,6 +33,7 @@ public class ResultService {
     private final LectureRepository lectureRepository;
     private final TeacherRepository teacherRepository;
     private final ResultMapper resultMapper;
+    private final ActivityLogService activityLogService;
 
     public ResultService(
             ResultRepository resultRepository,
@@ -41,7 +42,8 @@ public class ResultService {
             EnrollmentRepository enrollmentRepository,
             LectureRepository lectureRepository,
             TeacherRepository teacherRepository,
-            ResultMapper resultMapper
+            ResultMapper resultMapper,
+            ActivityLogService activityLogService
     ) {
         this.resultRepository = resultRepository;
         this.examRepository = examRepository;
@@ -50,6 +52,7 @@ public class ResultService {
         this.lectureRepository = lectureRepository;
         this.teacherRepository = teacherRepository;
         this.resultMapper = resultMapper;
+        this.activityLogService = activityLogService;
     }
 
     // =====================================================
@@ -206,13 +209,26 @@ public class ResultService {
 
         Result savedResult = resultRepository.save(result);
 
+        activityLogService.logActivity(
+                "CREATE",
+                "RESULT",
+                savedResult.getId(),
+                "Recorded examination result for "
+                        + student.getFirstName()
+                        + " "
+                        + student.getLastName()
+                        + " in "
+                        + exam.getSubjectName()
+                        + ", academic year "
+                        + exam.getAcademicYear()
+        );
+
         return resultMapper.toDto(savedResult);
     }
 
     // =====================================================
     // TEACHER: UPDATE RESULT
     // =====================================================
-
 
     public ResultDto updateResult(
             Long userId,
@@ -262,9 +278,22 @@ public class ResultService {
 
         Result updatedResult = resultRepository.save(result);
 
+        activityLogService.logActivity(
+                "UPDATE",
+                "RESULT",
+                updatedResult.getId(),
+                "Updated examination result for "
+                        + updatedResult.getStudent().getFirstName()
+                        + " "
+                        + updatedResult.getStudent().getLastName()
+                        + " in "
+                        + exam.getSubjectName()
+                        + ", academic year "
+                        + exam.getAcademicYear()
+        );
+
         return resultMapper.toDto(updatedResult);
     }
-
 
     // =====================================================
     // STUDENT: GET OWN RESULTS
