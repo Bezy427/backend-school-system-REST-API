@@ -24,6 +24,7 @@ public class AnnouncementService {
 
     private final AnnouncementRepository announcementRepository;
     private final AnnouncementMapper announcementMapper;
+    private final ActivityLogService activityLogService;
 
     public AnnouncementDto createAnnouncement(
             RegisterAnnouncementRequest request
@@ -39,6 +40,13 @@ public class AnnouncementService {
         }
 
         Announcement saved = announcementRepository.save(announcement);
+
+        activityLogService.logActivity(
+                "CREATE",
+                "ANNOUNCEMENT",
+                saved.getId(),
+                "Created announcement: " + saved.getTitle()
+        );
 
         return announcementMapper.toDto(saved);
     }
@@ -87,11 +95,26 @@ public class AnnouncementService {
 
         Announcement updated = announcementRepository.save(announcement);
 
+        activityLogService.logActivity(
+                "UPDATE",
+                "ANNOUNCEMENT",
+                updated.getId(),
+                "Updated announcement: " + updated.getTitle()
+        );
+
         return announcementMapper.toDto(updated);
     }
 
     public void deleteAnnouncement(Long id) {
         Announcement announcement = findAnnouncement(id);
+
+        activityLogService.logActivity(
+                "DELETE",
+                "ANNOUNCEMENT",
+                announcement.getId(),
+                "Deleted announcement: " + announcement.getTitle()
+        );
+
         announcementRepository.delete(announcement);
     }
 
