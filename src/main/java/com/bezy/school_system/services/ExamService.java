@@ -1,7 +1,6 @@
 
 package com.bezy.school_system.services;
 
-import com.bezy.school_system.dtos.ExamDto;
 import com.bezy.school_system.dtos.RegisterExamRequest;
 import com.bezy.school_system.entities.Exam;
 import com.bezy.school_system.entities.Subject;
@@ -15,13 +14,16 @@ public class ExamService {
 
     private final ExamMapper examMapper;
     private final ExamRepository examRepository;
+    private final ActivityLogService activityLogService;
 
     public ExamService(
             ExamMapper examMapper,
-            ExamRepository examRepository
+            ExamRepository examRepository,
+            ActivityLogService activityLogService
     ) {
         this.examMapper = examMapper;
         this.examRepository = examRepository;
+        this.activityLogService = activityLogService;
     }
 
     public ResponseEntity<?> createExam(
@@ -39,6 +41,18 @@ public class ExamService {
         exam.setSubjectName(subject.getSubjectName());
 
         Exam savedExam = examRepository.save(exam);
+
+        activityLogService.logActivity(
+                "CREATE",
+                "EXAM",
+                savedExam.getId(),
+                "Created examination for "
+                        + savedExam.getSubjectName()
+                        + " in academic year "
+                        + savedExam.getAcademicYear()
+                        + " scheduled for "
+                        + savedExam.getExamDate()
+        );
 
         return ResponseEntity.ok(examMapper.toDto(savedExam));
     }
