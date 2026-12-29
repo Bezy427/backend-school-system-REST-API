@@ -17,15 +17,18 @@ public class DepartmentService {
     private final DepartmentRepository departmentRepository;
     private final DepartmentMapper departmentMapper;
     private final TeacherRepository teacherRepository;
+    private final ActivityLogService activityLogService;
 
     public DepartmentService(
             DepartmentRepository departmentRepository,
             DepartmentMapper departmentMapper,
-            TeacherRepository teacherRepository
+            TeacherRepository teacherRepository,
+            ActivityLogService activityLogService
     ) {
         this.departmentRepository = departmentRepository;
         this.departmentMapper = departmentMapper;
         this.teacherRepository = teacherRepository;
+        this.activityLogService = activityLogService;
     }
 
     public Department createDepartment(
@@ -37,9 +40,17 @@ public class DepartmentService {
         department.setId(request.getId());
         department.setMembers(request.getMembers());
 
-        departmentRepository.save(department);
+        Department savedDepartment =
+                departmentRepository.save(department);
 
-        return department;
+        activityLogService.logActivity(
+                "CREATE",
+                "DEPARTMENT",
+                savedDepartment.getId(),
+                "Created department: " + savedDepartment.getName()
+        );
+
+        return savedDepartment;
     }
 
     public ResponseEntity<?> updateDepartmentById(
@@ -54,6 +65,13 @@ public class DepartmentService {
 
         departmentMapper.update(request, department);
         departmentRepository.save(department);
+
+        activityLogService.logActivity(
+                "UPDATE",
+                "DEPARTMENT",
+                department.getId(),
+                "Updated department: " + department.getName()
+        );
 
         return ResponseEntity.ok().build();
     }
@@ -81,6 +99,13 @@ public class DepartmentService {
         if (department == null) {
             return ResponseEntity.notFound().build();
         }
+
+        activityLogService.logActivity(
+                "DELETE",
+                "DEPARTMENT",
+                department.getId(),
+                "Deleted department: " + department.getName()
+        );
 
         departmentRepository.delete(department);
 
