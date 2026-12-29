@@ -27,15 +27,18 @@ public class StudentInvoiceService {
     private final StudentInvoiceRepository invoiceRepository;
     private final StudentRepository studentRepository;
     private final FeeStructureRepository feeStructureRepository;
+    private final ActivityLogService activityLogService;
 
     public StudentInvoiceService(
             StudentInvoiceRepository invoiceRepository,
             StudentRepository studentRepository,
-            FeeStructureRepository feeStructureRepository
+            FeeStructureRepository feeStructureRepository,
+            ActivityLogService activityLogService
     ) {
         this.invoiceRepository = invoiceRepository;
         this.studentRepository = studentRepository;
         this.feeStructureRepository = feeStructureRepository;
+        this.activityLogService = activityLogService;
     }
 
     public StudentInvoiceDto createInvoice(CreateInvoiceRequest request) {
@@ -127,6 +130,18 @@ public class StudentInvoiceService {
 
         StudentInvoice savedInvoice =
                 invoiceRepository.save(invoice);
+
+        activityLogService.logActivity(
+                "CREATE",
+                "INVOICE",
+                savedInvoice.getId(),
+                "Generated invoice "
+                        + savedInvoice.getInvoiceNumber()
+                        + " for student "
+                        + student.getFirstName()
+                        + " "
+                        + student.getLastName()
+        );
 
         return toDto(savedInvoice);
     }
