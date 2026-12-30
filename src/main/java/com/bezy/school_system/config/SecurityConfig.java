@@ -118,7 +118,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/teachers").permitAll()
                         .requestMatchers(HttpMethod.POST, "/principal").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/principal").permitAll()
-
+// Principal account settings
+                                .requestMatchers("/principal/me").hasRole("PRINCIPAL")
+                                .requestMatchers("/principal/me/**").hasRole("PRINCIPAL")
                         // Principal-only API
                                 // Principal-only financial APIs
                                 .requestMatchers("/api/**").hasRole("PRINCIPAL")
