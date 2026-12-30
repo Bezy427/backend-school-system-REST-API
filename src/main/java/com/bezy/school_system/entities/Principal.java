@@ -1,5 +1,6 @@
 package com.bezy.school_system.entities;
 
+import com.bezy.school_system.dtos.PrincipalDto;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -13,7 +14,7 @@ import java.time.LocalDate;
 @Setter
 @Entity
 @Table(name = "principal")
-public class Principal {
+public class Principal extends PrincipalDto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
