@@ -114,4 +114,22 @@ public class PrincipalController {
     ) {
         return lectureService.deleteLectureById(id);
     }
+
+    // GET CURRENTLY LOGGED-IN PRINCIPAL
+    @GetMapping("/me")
+    public ResponseEntity<PrincipalDto> getCurrentPrincipal() {
+        return ResponseEntity.ok(
+                principalService.getCurrentPrincipal()
+        );
+    }
+
+    // UPDATE CURRENTLY LOGGED-IN PRINCIPAL
+    @PutMapping("/me")
+    public ResponseEntity<PrincipalDto> updateCurrentPrincipal(
+            @RequestBody UpdatePrincipalRequest request
+    ) {
+        return ResponseEntity.ok(
+                principalService.updateCurrentPrincipal(request)
+        );
+    }
 }
