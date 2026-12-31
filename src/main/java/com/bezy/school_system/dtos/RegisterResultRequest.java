@@ -1,4 +1,3 @@
-
 package com.bezy.school_system.dtos;
 
 import com.bezy.school_system.entities.Status;
@@ -17,9 +16,6 @@ public class RegisterResultRequest {
 
     @NotBlank
     private String marks;
-
-    @NotBlank
-    private String grade;
 
     private Status status;
 }
