@@ -19,8 +19,10 @@ import com.bezy.school_system.repositories.TeacherRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -34,6 +36,7 @@ public class ResultService {
     private final TeacherRepository teacherRepository;
     private final ResultMapper resultMapper;
     private final ActivityLogService activityLogService;
+    private final SchoolSettingsService schoolSettingsService;
 
     public ResultService(
             ResultRepository resultRepository,
@@ -43,7 +46,8 @@ public class ResultService {
             LectureRepository lectureRepository,
             TeacherRepository teacherRepository,
             ResultMapper resultMapper,
-            ActivityLogService activityLogService
+            ActivityLogService activityLogService,
+            SchoolSettingsService schoolSettingsService
     ) {
         this.resultRepository = resultRepository;
         this.examRepository = examRepository;
@@ -53,6 +57,7 @@ public class ResultService {
         this.teacherRepository = teacherRepository;
         this.resultMapper = resultMapper;
         this.activityLogService = activityLogService;
+        this.schoolSettingsService = schoolSettingsService;
     }
 
     // =====================================================
@@ -87,10 +92,7 @@ public class ResultService {
     // TEACHER: GET STUDENTS FOR AN EXAM
     // =====================================================
 
-    public List<ResultDto> getExamResults(
-            Long userId,
-            Long examId
-    ) {
+    public List<ResultDto> getExamResults(Long userId, Long examId) {
 
         Exam exam = getAuthorizedExam(userId, examId);
 
@@ -145,6 +147,7 @@ public class ResultService {
     // TEACHER: CREATE RESULT
     // =====================================================
 
+    @Transactional
     public ResultDto createResult(
             Long userId,
             RegisterResultRequest request
@@ -194,12 +197,19 @@ public class ResultService {
             );
         }
 
+        String marks = validateMarks(request.getMarks());
+
+        // Automatically calculate grade using school settings.
+        String grade = schoolSettingsService.calculateGrade(
+                new BigDecimal(marks)
+        );
+
         Result result = new Result();
 
         result.setExam(exam);
         result.setStudent(student);
-        result.setMarks(request.getMarks().trim());
-        result.setGrade(request.getGrade().trim());
+        result.setMarks(marks);
+        result.setGrade(grade);
 
         result.setStatus(
                 request.getStatus() != null
@@ -219,6 +229,8 @@ public class ResultService {
                         + student.getLastName()
                         + " in "
                         + exam.getSubjectName()
+                        + ", grade "
+                        + grade
                         + ", academic year "
                         + exam.getAcademicYear()
         );
@@ -230,6 +242,7 @@ public class ResultService {
     // TEACHER: UPDATE RESULT
     // =====================================================
 
+    @Transactional
     public ResultDto updateResult(
             Long userId,
             Long resultId,
@@ -269,8 +282,15 @@ public class ResultService {
             );
         }
 
-        result.setMarks(request.getMarks().trim());
-        result.setGrade(request.getGrade().trim());
+        String marks = validateMarks(request.getMarks());
+
+        // Recalculate grade whenever marks are updated.
+        String grade = schoolSettingsService.calculateGrade(
+                new BigDecimal(marks)
+        );
+
+        result.setMarks(marks);
+        result.setGrade(grade);
 
         if (request.getStatus() != null) {
             result.setStatus(request.getStatus());
@@ -288,6 +308,8 @@ public class ResultService {
                         + updatedResult.getStudent().getLastName()
                         + " in "
                         + exam.getSubjectName()
+                        + ", new grade "
+                        + grade
                         + ", academic year "
                         + exam.getAcademicYear()
         );
@@ -332,6 +354,40 @@ public class ResultService {
                 })
                 .map(resultMapper::toDto)
                 .toList();
+    }
+
+    // =====================================================
+    // MARKS VALIDATION
+    // =====================================================
+
+    private String validateMarks(String rawMarks) {
+
+        if (rawMarks == null || rawMarks.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Marks are required."
+            );
+        }
+
+        try {
+            BigDecimal marks = new BigDecimal(rawMarks.trim());
+
+            if (marks.compareTo(BigDecimal.ZERO) < 0
+                    || marks.compareTo(new BigDecimal("100")) > 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Marks must be between 0 and 100."
+                );
+            }
+
+            return marks.stripTrailingZeros().toPlainString();
+
+        } catch (NumberFormatException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Marks must be a valid number."
+            );
+        }
     }
 
     // =====================================================
