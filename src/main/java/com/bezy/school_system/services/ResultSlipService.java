@@ -12,19 +12,23 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.math.BigDecimal;
 
 @Service
 public class ResultSlipService {
 
     private final ResultRepository resultRepository;
     private final ResultMapper resultMapper;
+    private final SchoolSettingsService schoolSettingsService;
 
     public ResultSlipService(
             ResultRepository resultRepository,
-            ResultMapper resultMapper
+            ResultMapper resultMapper,
+            SchoolSettingsService schoolSettingsService
     ) {
         this.resultRepository = resultRepository;
         this.resultMapper = resultMapper;
+        this.schoolSettingsService = schoolSettingsService;
     }
 
     @Transactional
@@ -34,7 +38,9 @@ public class ResultSlipService {
         Result result = new Result();
 
         result.setMarks(request.getMarks());
-        result.setGrade(request.getGrade());
+        result.setGrade(
+                schoolSettingsService.calculateGrade( new BigDecimal(request.getMarks()))
+        );
         result.setStatus(request.getStatus());
 
         Result savedResult = resultRepository.save(result);
@@ -78,7 +84,9 @@ public class ResultSlipService {
                 ));
 
         result.setMarks(request.getMarks());
-        result.setGrade(request.getGrade());
+        result.setGrade(
+                schoolSettingsService.calculateGrade( new BigDecimal(request.getMarks()))
+        );
 
         if (request.getStatus() != null) {
             result.setStatus(request.getStatus());
